@@ -52,6 +52,27 @@ VENTANA_VERSICULO = 20.0    # seg para ignorar el mismo versículo repetido
 PALABRAS_CERCA = 10         # el comando debe estar en las últimas N palabras
 TTL_BUFFER = 10.0           # seg que una palabra vive en el buffer
 
+# Una cita que repite EXACTAMENTE donde ya se está (mismo versículo,
+# o el mismo capítulo) se ignora durante este tiempo; se alarga
+# mientras la sigan repitiendo. Evita que volver a decir "Juan 3:16"
+# o "Salmos cien" te regrese al inicio y arruine la lectura.
+VENTANA_POSICION = 25.0
+
+# Libro + capítulo ("salmos cien") se manda DE INMEDIATO, sin esperar
+# versículo ni final de Vosk: e-Sword lo abre y cualquier versículo que
+# se diga después se aplica ahí mismo (se manda solo el número).
+#
+# Única excepción: si el número todavía puede crecer ("treinta" ->
+# "treinta y cinco", "ciento" -> "ciento diecinueve"), se espera a que
+# el parcial lleve este tiempo sin cambiar antes de mandarlo.
+ESTABLE_INCOMPLETO = 0.9
+
+# Si ya mandamos ese mismo libro y capítulo hace menos de este tiempo,
+# la cita completa ("juan tres dieciseis") se manda solo como número
+# ("16"): es más rápido y e-Sword lo aplica en el capítulo en que está.
+# Pasado este tiempo se vuelve a mandar la cita completa por seguridad.
+VENTANA_SOLO_NUMERO = 180.0
+
 # ------------------------------------------------------------
 # PALABRAS AMBIGUAS: nombres de libro que también son palabras
 # o nombres comunes en una prédica ("vamos a cantar dos canciones",
@@ -136,6 +157,13 @@ class Centinela:
         self.tiempo_capitulo = 0.0
         self.ventana_correccion = 3.0
 
+        # Capítulo suelto esperando a estabilizarse (ver tick())
+        self.pendiente_capitulo = None
+
+        # Última posición enviada a e-Sword: (libro, capitulo, versiculo)
+        self.posicion_actual = None
+        self.tiempo_posicion = 0.0
+
     # ==========================================
     # FIN DE FRASE (final vacío de Vosk)
     # ==========================================
@@ -146,6 +174,7 @@ class Centinela:
         recordar qué se ejecutó en el parcial.
         """
         self.evento_ejecutado_en_parcial = None
+        self.pendiente_capitulo = None
 
     # ==========================================
     # COMANDO DE BIBLIA (con caducidad)
@@ -205,6 +234,14 @@ class Centinela:
 
         self.ultimo_versiculo = numero
         self.tiempo_versiculo = ahora
+
+        # Un versículo suelto cuenta como la posición actual
+        # del libro/capítulo en el que vamos.
+        if self.libro_actual is not None:
+            self._registrar_posicion(
+                self.libro_actual, self.capitulo_actual, numero
+            )
+
         return False
 
     def _nuevo_capitulo(self, libro, capitulo):
@@ -215,6 +252,126 @@ class Centinela:
         self.libro_actual = libro
         self.capitulo_actual = capitulo
         self.tiempo_capitulo = time.monotonic()
+
+    # ==========================================
+    # POSICIÓN ACTUAL (anti-repetición)
+    # ==========================================
+
+    def _registrar_posicion(self, libro, capitulo, versiculo):
+        self.posicion_actual = (libro, capitulo, versiculo)
+        self.tiempo_posicion = time.monotonic()
+
+    def _es_repeticion(self, libro, capitulo, versiculo):
+        """
+        True si la cita pide justo donde YA estamos:
+          - mismo libro y capítulo, y mismo versículo; o
+          - solo capítulo (versiculo=None) del capítulo actual.
+        Mientras la repitan, la ventana se sigue alargando.
+        Otro versículo del mismo capítulo NO es repetición.
+        """
+        actual = self.posicion_actual
+
+        if actual is None:
+            return False
+
+        ahora = time.monotonic()
+
+        if ahora - self.tiempo_posicion > VENTANA_POSICION:
+            return False
+
+        if actual[0] != libro or actual[1] != capitulo:
+            return False
+
+        if versiculo is None or actual[2] == versiculo:
+            self.tiempo_posicion = ahora
+            return True
+
+        return False
+
+    # ==========================================
+    # LIBRO + CAPÍTULO (inmediato) Y SOLO-NÚMERO
+    # ==========================================
+
+    def _ya_en_capitulo(self, libro, capitulo):
+        """
+        True si ya mandamos ese libro y capítulo hace poco: entonces
+        el versículo se puede mandar SOLO como número.
+        """
+        actual = self.posicion_actual
+
+        return (
+            actual is not None
+            and actual[0] == libro
+            and actual[1] == capitulo
+            and time.monotonic() - self.tiempo_posicion
+            <= VENTANA_SOLO_NUMERO
+        )
+
+    def _resultado_cita(self, libro, capitulo, versiculo, solo_numero):
+        """Evento a ejecutar: cita completa, o solo el versículo."""
+
+        if solo_numero:
+            return {
+                "tipo": "VERSICULO",
+                "versiculo": versiculo,
+                "mostrar_obs": self._consumir_comando(),
+            }
+
+        return {
+            "tipo": "REFERENCIA",
+            "libro": libro,
+            "capitulo": capitulo,
+            "versiculo": versiculo,
+            "mostrar_obs": self._consumir_comando(),
+        }
+
+    def _enviar_capitulo(self, evento):
+        """
+        Manda libro + capítulo ya, con todas las validaciones:
+        no repetir lo que el parcial ya mandó, ni lo de hace 2 s,
+        ni el capítulo en el que ya estamos.
+        """
+        _, libro, capitulo = evento
+
+        if evento == self.evento_ejecutado_en_parcial:
+            return None
+
+        if self._es_duplicado(evento):
+            return None
+
+        if self._es_repeticion(libro, capitulo, None):
+            return None
+
+        self.evento_ejecutado_en_parcial = evento
+        self._nuevo_capitulo(libro, capitulo)
+        self.ultimo_versiculo = None
+        self._registrar_posicion(libro, capitulo, None)
+
+        return {
+            "tipo": "CAPITULO",
+            "libro": libro,
+            "capitulo": capitulo,
+            "mostrar_obs": self._consumir_comando(),
+        }
+
+    def tick(self):
+        """
+        Se llama muchas veces por segundo (con cada bloque de audio),
+        aunque el parcial no cambie. Solo sirve para capítulos cuyo
+        número aún podía crecer ("treinta"): si el parcial ya lleva
+        ESTABLE_INCOMPLETO segundos igual, se manda sin esperar a Vosk.
+        """
+        pendiente = self.pendiente_capitulo
+
+        if pendiente is None:
+            return None
+
+        if time.monotonic() - pendiente["desde"] < pendiente["espera"]:
+            return None
+
+        self.pendiente_capitulo = None
+
+        return self._enviar_capitulo(pendiente["evento"])
 
     def _referencia_valida(self, ref):
         """
@@ -258,6 +415,11 @@ class Centinela:
     # ==========================================
 
     def procesar_parcial(self, texto):
+
+        # Cada parcial vuelve a decidir si hay un capítulo pendiente;
+        # el anterior solo se conserva si sigue siendo el mismo.
+        previo_pendiente = self.pendiente_capitulo
+        self.pendiente_capitulo = None
 
         palabras = normalizar_palabras(texto)
 
@@ -330,20 +492,28 @@ class Centinela:
                 if self._es_duplicado(evento):
                     return None
 
+                if self._es_repeticion(
+                    ref["libro"], ref["capitulo"], numero
+                ):
+                    return None
+
+                solo = self._ya_en_capitulo(
+                    ref["libro"], ref["capitulo"]
+                )
+
                 self.evento_ejecutado_en_parcial = evento
                 self._nuevo_capitulo(
                     ref["libro"], ref["capitulo"]
                 )
                 self.ultimo_versiculo = numero
                 self.tiempo_versiculo = time.monotonic()
+                self._registrar_posicion(
+                    ref["libro"], ref["capitulo"], numero
+                )
 
-                return {
-                    "tipo": "REFERENCIA",
-                    "libro": ref["libro"],
-                    "capitulo": ref["capitulo"],
-                    "versiculo": numero,
-                    "mostrar_obs": self._consumir_comando(),
-                }
+                return self._resultado_cita(
+                    ref["libro"], ref["capitulo"], numero, solo
+                )
 
             # Solo versículo
             evento = ("VERSICULO", numero)
@@ -375,6 +545,38 @@ class Centinela:
             return None
 
         if referencia["versiculo"] is None:
+
+            # Solo libro + capítulo ("salmos cien", "juan uno").
+            evento = (
+                "CAPITULO",
+                referencia["libro"],
+                referencia["capitulo"],
+            )
+
+            if evento == self.evento_ejecutado_en_parcial:
+                return None
+
+            # Número completo: se manda de inmediato.
+            if not _termina_incompleto(palabras):
+                return self._enviar_capitulo(evento)
+
+            # Número que aún puede crecer ("treinta..."): esperar a que
+            # el parcial se estabilice (lo manda tick()). Si sigue
+            # creciendo ("treinta y cinco") se manda ya completo.
+            if (
+                previo_pendiente is not None
+                and previo_pendiente["evento"] == evento
+            ):
+                desde = previo_pendiente["desde"]
+            else:
+                desde = time.monotonic()
+
+            self.pendiente_capitulo = {
+                "evento": evento,
+                "desde": desde,
+                "espera": ESTABLE_INCOMPLETO,
+            }
+
             return None
 
         libro = referencia["libro"]
@@ -399,18 +601,18 @@ class Centinela:
         if self._es_duplicado(evento):
             return None
 
+        if self._es_repeticion(libro, capitulo, versiculo):
+            return None
+
+        solo = self._ya_en_capitulo(libro, capitulo)
+
         self.evento_ejecutado_en_parcial = evento
         self._nuevo_capitulo(libro, capitulo)
         self.ultimo_versiculo = versiculo
         self.tiempo_versiculo = time.monotonic()
+        self._registrar_posicion(libro, capitulo, versiculo)
 
-        return {
-            "tipo": "REFERENCIA",
-            "libro": libro,
-            "capitulo": capitulo,
-            "versiculo": versiculo,
-            "mostrar_obs": self._consumir_comando(),
-        }
+        return self._resultado_cita(libro, capitulo, versiculo, solo)
 
     # ==========================================
     # RESULTADOS FINALES VOSK
@@ -422,6 +624,7 @@ class Centinela:
         # un final cierra la frase, pase lo que pase después.
         ejecutado = self.evento_ejecutado_en_parcial
         self.evento_ejecutado_en_parcial = None
+        self.pendiente_capitulo = None
 
         palabras_nuevas = normalizar_palabras(texto)
 
@@ -537,6 +740,15 @@ class Centinela:
             if self._es_duplicado(evento):
                 return None
 
+            if self._es_repeticion(libro, capitulo, versiculo):
+                self.comando_hasta = 0.0
+                return None
+
+            solo = (
+                versiculo is not None
+                and self._ya_en_capitulo(libro, capitulo)
+            )
+
             if versiculo is None:
                 # e-Sword vuelve al inicio del capítulo: el versículo
                 # anterior ya no cuenta como "repetido".
@@ -544,6 +756,13 @@ class Centinela:
             else:
                 self.ultimo_versiculo = versiculo
                 self.tiempo_versiculo = time.monotonic()
+
+            self._registrar_posicion(libro, capitulo, versiculo)
+
+            if solo:
+                return self._resultado_cita(
+                    libro, capitulo, versiculo, True
+                )
 
             resultado["mostrar_obs"] = self._consumir_comando()
             return resultado

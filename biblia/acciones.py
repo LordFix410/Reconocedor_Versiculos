@@ -34,16 +34,32 @@ class Trabajador:
         )
         self._hilo.start()
 
-    def enviar(self, nombre, funcion, *args, **kwargs):
+    def enviar(self, nombre, funcion, *args, clave=None, **kwargs):
+        """
+        `clave` (opcional) identifica acciones idénticas: si la última
+        acción que sigue esperando en la cola tiene la misma clave, no
+        se encola otra igual (así una cita repetida no se busca 2 o 3
+        veces en e-Sword).
+        """
+        if clave is not None:
+
+            with self._cola.mutex:
+                ultima = (
+                    self._cola.queue[-1] if self._cola.queue else None
+                )
+
+            if ultima is not None and ultima[5] == clave:
+                return
+
         self._cola.put(
-            (nombre, funcion, args, kwargs, time.monotonic())
+            (nombre, funcion, args, kwargs, time.monotonic(), clave)
         )
 
     def _bucle(self):
 
         while True:
 
-            nombre, funcion, args, kwargs, t_envio = self._cola.get()
+            nombre, funcion, args, kwargs, t_envio, _ = self._cola.get()
 
             inicio = time.monotonic()
 
@@ -66,6 +82,6 @@ class Trabajador:
 _trabajador = Trabajador()
 
 
-def enviar(nombre, funcion, *args, **kwargs):
+def enviar(nombre, funcion, *args, clave=None, **kwargs):
     """Encola una acción para el hilo de acciones."""
-    _trabajador.enviar(nombre, funcion, *args, **kwargs)
+    _trabajador.enviar(nombre, funcion, *args, clave=clave, **kwargs)

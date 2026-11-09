@@ -1,4 +1,4 @@
-import time
+﻿import time
 import re
 import unicodedata
 import pyautogui
@@ -167,7 +167,11 @@ VERSIONES = [
             "serafìn de ausejo",
             "serafin",
             "fin de",
-            "ausejo"
+            "ausejo",
+            "a sexo",
+            "au",
+            "au sexo",
+            "aun"
         ],
         "pos": (1650, 387),
     },
@@ -283,6 +287,7 @@ VERSIONES = [
         "comandos": [
             "palabra de dios para todos",
             "pdt",
+            "pdf",
             "pe de te",
             "para todos",
             "de ti",
@@ -299,7 +304,8 @@ VERSIONES = [
             "de cita",
             "biblia peshita",
             "pepita",
-            "cita"
+            "cita",
+            "peseta"
         ],
         "pos": (1761, 406),
     },

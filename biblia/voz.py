@@ -208,3 +208,11 @@ class BibliaVoz:
                             self.versiones.procesar,
                             texto
                         )
+
+                    # Con cada bloque de audio (~0.1 s), aunque el
+                    # parcial no haya cambiado: ¿hay un capítulo suelto
+                    # que ya lleva el tiempo suficiente estable?
+                    self._seguro(
+                        "capítulo estable",
+                        self.controlador.tick
+                    )

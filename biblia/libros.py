@@ -40,6 +40,8 @@ LIBROS = {
     "abdias": "Abdias",
     "jonas": "Jonas",
     "miqueas": "Miqueas",
+    "mi quedas": "Miqueas",
+    "mi": "Miqueas",
     "nahum": "Nahum",
     "habacuc": "Habacuc",
     "sofonias": "Sofonias",
@@ -113,4 +115,33 @@ LIBROS = {
     "tesalonicenses": "1 Tesalonicenses",
     "timoteo": "1 Timoteo",
     "pedro": "1 Pedro",
-}
+
+    # ------------------------------------------------------------
+    # Cómo Vosk suele confundir los nombres (red de seguridad).
+    # Agrega aquí lo que veas en la consola (línea con 🎤).
+    # ------------------------------------------------------------
+    "salmon": "Salmos",
+    "salmones": "Salmos",
+    "sal mos": "Salmos",
+    "sal mo": "Salmos",
+    "proverbio": "Proverbios",
+    "eclesiaste": "Eclesiastes",
+    "lamentacion": "Lamentaciones",
+    "deuteronomia": "Deuteronomio",
+    "uteronomio": "Deuteronomio",
+    "isaia": "Isaias",
+    "jeremia": "Jeremias",
+    "abdia": "Abdias",
+    "miquea": "Miqueas",
+    "naum": "Nahum",
+    "sofonia": "Sofonias",
+    "ageo": "Hageo",
+    "zacaria": "Zacarias",
+    "malaquia": "Malaquias",
+    "nehemia": "Nehemias",
+    "efesio": "Efesios",
+    "galata": "Galatas",
+    "filipense": "Filipenses",
+    "colosense": "Colosenses",
+    "apocalipsi": "Apocalipsis",
+}

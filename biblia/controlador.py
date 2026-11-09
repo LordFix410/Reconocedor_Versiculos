@@ -35,6 +35,18 @@ class Controlador:
             rapido=True
         )
 
+    def tick(self):
+        """
+        Se llama con cada bloque de audio: envía capítulos sueltos
+        que ya llevan un momento estables (sin esperar al final).
+        """
+        evento = self.centinela.tick()
+
+        self._ejecutar(
+            evento,
+            rapido=True
+        )
+
     def fin_de_frase(self):
         """Vosk cerró una frase sin texto."""
         self.centinela.fin_de_frase()
@@ -107,5 +119,6 @@ class Controlador:
             f"buscar {cita}",
             buscar,
             cita,
-            mostrar_obs=evento["mostrar_obs"]
+            mostrar_obs=evento["mostrar_obs"],
+            clave=(cita, evento["mostrar_obs"]),
         )

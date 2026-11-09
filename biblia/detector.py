@@ -1,3 +1,5 @@
+import difflib
+
 from biblia.libros import LIBROS
 from biblia.normalizador import normalizar_palabras
 from biblia.numeros import convertir_numero
@@ -75,6 +77,62 @@ def contiene_libro(texto):
     return False
 
 
+# ------------------------------------------------------------
+# "Parecidos": red de seguridad para nombres largos mal oídos
+# con UNA letra distinta ("proverbios" -> "provervios"). Solo para
+# palabras de 8+ letras (las cortas se parecen demasiado a palabras
+# normales: "salvos" vs "salmos") y solo si lo que sigue es un
+# número o la palabra "capítulo".
+# ------------------------------------------------------------
+LARGO_MIN_PARECIDO = 8
+CORTE_PARECIDO = 0.87
+
+_NO_PARECIDOS = {
+    "vivencias", "revelacion", "revelaciones", "numeros",
+}
+
+_BASE_PARECIDOS = sorted(
+    k for k in LIBROS
+    if " " not in k
+    and not any(ch.isdigit() for ch in k)
+    and len(k) >= LARGO_MIN_PARECIDO
+    and k not in _NO_PARECIDOS
+)
+
+_cache_parecidos = {}
+
+
+def _libro_parecido(palabra):
+    """Clave de LIBROS muy parecida a `palabra`, o None."""
+
+    if len(palabra) < LARGO_MIN_PARECIDO:
+        return None
+
+    if palabra not in _cache_parecidos:
+
+        cerca = difflib.get_close_matches(
+            palabra, _BASE_PARECIDOS, n=1, cutoff=CORTE_PARECIDO
+        )
+
+        _cache_parecidos[palabra] = cerca[0] if cerca else None
+
+    return _cache_parecidos[palabra]
+
+
+def _sigue_numero(palabras, i):
+    """¿Lo que viene después de la posición i es un número o 'capítulo'?"""
+
+    if i + 1 >= len(palabras):
+        return False
+
+    if palabras[i + 1] in PALABRAS_CAPITULO:
+        return True
+
+    numero, _ = convertir_numero(palabras[i + 1:])
+
+    return numero is not None
+
+
 def _libro_en(palabras, i):
     """
     Busca un libro que EMPIECE en la posición i, o que sea
@@ -109,6 +167,14 @@ def _libro_en(palabras, i):
                 return LIBROS[previo], i - 1, 2, previo
 
         return LIBROS[palabras[i]], i, 1, palabras[i]
+
+    # Nombre largo mal oído con una letra distinta
+    parecido = _libro_parecido(palabras[i])
+
+    if parecido is not None and _sigue_numero(palabras, i):
+        # Se devuelve la clave REAL del libro (no la palabra oída)
+        # para que los filtros de libros ambiguos sigan aplicando.
+        return LIBROS[parecido], i, 1, parecido
 
     return None
 

@@ -1,4 +1,4 @@
-import unicodedata
+﻿import unicodedata
 
 
 REEMPLAZOS = {
@@ -35,7 +35,12 @@ PALABRAS_RELLENO = {
     "los",
     "a",
     "pablo",
-    "apostoles"
+    "apostoles",
+    "es",
+    "y",
+    "no",
+    "estoy",
+    "mal"
 }
 
 
