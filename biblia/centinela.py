@@ -1,4 +1,4 @@
-import time
+﻿import time
 
 from biblia.detector import (
     detectar_referencia,
@@ -159,6 +159,7 @@ class Centinela:
 
         # Capítulo suelto esperando a estabilizarse (ver tick())
         self.pendiente_capitulo = None
+        self.presentacion_en_frase = False
 
         # Última posición enviada a e-Sword: (libro, capitulo, versiculo)
         self.posicion_actual = None
@@ -175,6 +176,7 @@ class Centinela:
         """
         self.evento_ejecutado_en_parcial = None
         self.pendiente_capitulo = None
+        self.presentacion_en_frase = False
 
     # ==========================================
     # COMANDO DE BIBLIA (con caducidad)
@@ -425,6 +427,16 @@ class Centinela:
 
         if not palabras:
             return None
+        if not self.presentacion_en_frase:
+            cola = palabras[-MAX_PALABRAS_PRESENTACION:]
+            if any(
+                _contiene_frase(cola, c.split())
+                for c in COMANDOS_PRESENTACION
+            ):
+                self.presentacion_en_frase = True
+                self.comando_hasta = 0.0
+                self.buffer.clear()
+                return {"tipo": "PRESENTACION"}
 
         # Armar comando solo si está cerca del final del parcial.
         if self._hay_comando_cerca(palabras):
@@ -625,6 +637,8 @@ class Centinela:
         ejecutado = self.evento_ejecutado_en_parcial
         self.evento_ejecutado_en_parcial = None
         self.pendiente_capitulo = None
+        presentacion_ya = self.presentacion_en_frase
+        self.presentacion_en_frase = False
 
         palabras_nuevas = normalizar_palabras(texto)
 
@@ -638,6 +652,9 @@ class Centinela:
         # --------------------------------------
 
         es_presentacion = False
+
+        if presentacion_ya:
+            return None
 
         if len(palabras_nuevas) <= MAX_PALABRAS_PRESENTACION:
             es_presentacion = any(

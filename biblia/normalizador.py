@@ -37,10 +37,13 @@ PALABRAS_RELLENO = {
     "pablo",
     "apostoles",
     "es",
-    "y",
     "no",
     "estoy",
-    "mal"
+    "mal",
+    "vamos",
+    "a",
+    "ver",
+    "el"
 }
 
 
