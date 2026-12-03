@@ -1,4 +1,4 @@
-﻿import unicodedata
+import unicodedata
 
 
 REEMPLAZOS = {
@@ -37,6 +37,7 @@ PALABRAS_RELLENO = {
     "pablo",
     "apostoles",
     "es",
+    "y",
     "no",
     "estoy",
     "mal",
@@ -61,13 +62,26 @@ def quitar_tildes(texto):
     )
 
 
+# La "y" solo se conserva cuando forma parte de un número compuesto
+# ("cuarenta y cinco", "treinta y" colgando al final de un parcial).
+# En cualquier otro lugar se sigue descartando, como antes.
+DECENAS_Y = {
+    "diez", "veinte", "treinta", "cuarenta", "cincuenta",
+    "sesenta", "setenta", "ochenta", "noventa",
+}
+UNIDADES_Y = {
+    "uno", "dos", "tres", "cuatro", "cinco",
+    "seis", "siete", "ocho", "nueve",
+}
+
+
 LIBROS_NUMERADOS = {
     "samuel", "reyes", "cronicas", "corintios",
     "tesalonicenses", "timoteo", "pedro", "juan",
 }
 
 
-def normalizar_palabras(texto):
+def normalizar_palabras(texto, conservar=()):
 
     palabras = quitar_tildes(texto).split()
     resultado = []
@@ -95,7 +109,22 @@ def normalizar_palabras(texto):
             )
             continue
 
-        if palabra in PALABRAS_RELLENO:
+        if palabra == "y":
+
+            anterior = resultado[-1] if resultado else None
+            siguiente = palabras[i + 1] if i + 1 < len(palabras) else None
+
+            if (
+                anterior in DECENAS_Y
+                and (siguiente is None or siguiente in UNIDADES_Y)
+            ):
+                resultado.append("y")
+
+            continue
+
+        # `conservar`: palabras que NO se descartan aunque sean relleno
+        # (el centinela conserva "no" para detectar correcciones).
+        if palabra in PALABRAS_RELLENO and palabra not in conservar:
             continue
 
         resultado.append(palabra)

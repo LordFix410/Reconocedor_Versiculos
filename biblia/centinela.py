@@ -1,9 +1,9 @@
-﻿import time
+import time
 
 from biblia.detector import (
-    detectar_referencia,
     contiene_libro,
     PALABRAS_CAPITULO,
+    _libro_en,
 )
 from biblia.normalizador import normalizar_palabras
 from biblia.numeros import (
@@ -88,6 +88,8 @@ VENTANA_SOLO_NUMERO = 180.0
 CLAVES_ESTRICTAS = {
     "hecho", "cantar", "numeros", "amos",
     "revelacion", "revelaciones", "vivencias",
+    # "mi" (Miqueas mal oído) es una palabra demasiado común.
+    "mi",
 }
 
 CLAVES_NOMBRES = {
@@ -135,16 +137,69 @@ def _termina_incompleto(palabras):
     )
 
 
+
+# ------------------------------------------------------------
+# BORRADOR DE CITA
+# ------------------------------------------------------------
+# Las citas se arman como un "borrador" (libro, capítulo, versículo)
+# que se va llenando con lo que se oiga durante TTL_BORRADOR segundos,
+# aunque llegue en frases distintas, con pausas o con muletillas:
+#   "juan" ... (pausa) ... "tres" ... "dieciseis"  ->  Juan 3:16
+# Cada parcial se vuelve a leer completo, así que repetir el mismo
+# parcial nunca manda nada dos veces.
+TTL_BORRADOR = 15.0
+
+# Palabras de relleno que no cuentan como "palabras de por medio".
+NEUTRAS = {
+    "numero", "en", "su", "eh", "ehh", "em", "mm", "mmm", "hm", "ah",
+    "este", "esta", "pues", "bueno", "o", "sea", "digamos", "verdad",
+}
+
+# Corrigen el número anterior: "dieciseis, NO, diecisiete".
+CORRECCION = {"no", "perdon", "perdone", "disculpe", "mejor", "digo"}
+CONSERVAR = {"no"}      # el normalizador las descartaría
+
+# Palabras desconocidas permitidas entre el libro (o el último número)
+# y un número suelto. Con un comando de Biblia vigente ("veamos") se
+# permite una más ("juan, hermanos, tres").
+MAX_DESCONOCIDAS_NUMERO = 0
+# ...y entre el último elemento y la palabra "capítulo"/"versículo"
+# ("juan creo que en el capitulo tres").
+MAX_DESCONOCIDAS_MARCADOR = 4
+
+# Esperas (seg) antes de actuar cuando todavía puede venir más:
+ESPERA_SIN_LIBRO = 0.9      # "capitulo veinte" (¿seguirá "de exodo"?)
+ESPERA_SOLO_VERSICULO = 0.6 # "versiculo tres" (¿seguirá "del capitulo..."?)
+
+# Un "capítulo veinte" sin libro se aplica al último libro usado si
+# fue hace menos de este tiempo.
+VENTANA_LIBRO_ACTUAL = 600.0
+
+MARCADORES_VERSICULO = {"versiculo", "versiculos", "verso", "versos"}
+
+
+def _clave_estado(est):
+    if est is None:
+        return None
+    return (est["libro"], est["cap"], est["ver"], est["modo"])
+
+
+def _espera_de(est):
+    if est["modo"] == "implicito":
+        return ESPERA_SIN_LIBRO
+    if est["modo"] == "ver_solo":
+        return ESPERA_SOLO_VERSICULO
+    return 0.0
+
+
 class Centinela:
 
     def __init__(self, max_palabras=30):
 
         self.max_palabras = max_palabras
-        # Lista de (palabra, momento_en_que_llegó)
-        self.buffer = []
+        self.buffer = []                 # (compatibilidad)
 
         self.comando_hasta = 0.0
-        self.evento_ejecutado_en_parcial = None
         self.ultimo_evento = None
         self.tiempo_ultimo_evento = 0.0
         self.bloqueo_duplicado = 2.0
@@ -155,28 +210,37 @@ class Centinela:
         self.libro_actual = None
         self.capitulo_actual = None
         self.tiempo_capitulo = 0.0
-        self.ventana_correccion = 3.0
 
-        # Capítulo suelto esperando a estabilizarse (ver tick())
-        self.pendiente_capitulo = None
+        # Frases terminadas que siguen vigentes: [(palabras, momento)]
+        self.enunciados = []
+
+        # Estado que espera unos segundos estable antes de ejecutarse
+        self.pendiente = None
+
+        # True si ya se mandó "presentación" en la frase en curso
         self.presentacion_en_frase = False
+
+        # True si e-Sword falló: el siguiente versículo va con cita
+        # completa y no se ignora como repetido.
+        self.necesita_cita_completa = False
 
         # Última posición enviada a e-Sword: (libro, capitulo, versiculo)
         self.posicion_actual = None
         self.tiempo_posicion = 0.0
 
     # ==========================================
-    # FIN DE FRASE (final vacío de Vosk)
+    # FIN DE FRASE / FALLOS
     # ==========================================
 
     def fin_de_frase(self):
-        """
-        Vosk cerró la frase sin texto: ya no tiene sentido
-        recordar qué se ejecutó en el parcial.
-        """
-        self.evento_ejecutado_en_parcial = None
-        self.pendiente_capitulo = None
+        """Vosk cerró la frase sin texto."""
+        self.pendiente = None
         self.presentacion_en_frase = False
+
+    def marcar_fallo(self):
+        """e-Sword no pudo ejecutar una búsqueda (se llama desde el
+        hilo de acciones)."""
+        self.necesita_cita_completa = True
 
     # ==========================================
     # COMANDO DE BIBLIA (con caducidad)
@@ -200,114 +264,15 @@ class Centinela:
         )
 
     # ==========================================
-    # DUPLICADOS
-    # ==========================================
-
-    def _es_duplicado(self, evento):
-
-        ahora = time.monotonic()
-
-        if (
-            evento == self.ultimo_evento
-            and ahora - self.tiempo_ultimo_evento
-            < self.bloqueo_duplicado
-        ):
-            return True
-
-        self.ultimo_evento = evento
-        self.tiempo_ultimo_evento = ahora
-
-        return False
-
-    def _versiculo_repetido(self, numero):
-        """
-        Ignora el mismo versículo repetido durante 20 s
-        (se extiende mientras lo sigan repitiendo).
-        """
-        ahora = time.monotonic()
-
-        if (
-            numero == self.ultimo_versiculo
-            and ahora - self.tiempo_versiculo
-            < VENTANA_VERSICULO
-        ):
-            self.tiempo_versiculo = ahora
-            return True
-
-        self.ultimo_versiculo = numero
-        self.tiempo_versiculo = ahora
-
-        # Un versículo suelto cuenta como la posición actual
-        # del libro/capítulo en el que vamos.
-        if self.libro_actual is not None:
-            self._registrar_posicion(
-                self.libro_actual, self.capitulo_actual, numero
-            )
-
-        return False
-
-    def _nuevo_capitulo(self, libro, capitulo):
-        # Solo reiniciar si de verdad es otro capítulo
-        if (libro, capitulo) != (self.libro_actual, self.capitulo_actual):
-            self.ultimo_versiculo = None
-
-        self.libro_actual = libro
-        self.capitulo_actual = capitulo
-        self.tiempo_capitulo = time.monotonic()
-
-    # ==========================================
-    # POSICIÓN ACTUAL (anti-repetición)
+    # POSICIÓN
     # ==========================================
 
     def _registrar_posicion(self, libro, capitulo, versiculo):
         self.posicion_actual = (libro, capitulo, versiculo)
         self.tiempo_posicion = time.monotonic()
-
-    def _es_repeticion(self, libro, capitulo, versiculo):
-        """
-        True si la cita pide justo donde YA estamos:
-          - mismo libro y capítulo, y mismo versículo; o
-          - solo capítulo (versiculo=None) del capítulo actual.
-        Mientras la repitan, la ventana se sigue alargando.
-        Otro versículo del mismo capítulo NO es repetición.
-        """
-        actual = self.posicion_actual
-
-        if actual is None:
-            return False
-
-        ahora = time.monotonic()
-
-        if ahora - self.tiempo_posicion > VENTANA_POSICION:
-            return False
-
-        if actual[0] != libro or actual[1] != capitulo:
-            return False
-
-        if versiculo is None or actual[2] == versiculo:
-            self.tiempo_posicion = ahora
-            return True
-
-        return False
-
-    # ==========================================
-    # LIBRO + CAPÍTULO (inmediato) Y SOLO-NÚMERO
-    # ==========================================
-
-    def _ya_en_capitulo(self, libro, capitulo):
-        """
-        True si ya mandamos ese libro y capítulo hace poco: entonces
-        el versículo se puede mandar SOLO como número.
-        """
-        actual = self.posicion_actual
-
-        return (
-            actual is not None
-            and actual[0] == libro
-            and actual[1] == capitulo
-            and time.monotonic() - self.tiempo_posicion
-            <= VENTANA_SOLO_NUMERO
-        )
+        self.libro_actual = libro
+        self.capitulo_actual = capitulo
+        self.tiempo_capitulo = self.tiempo_posicion
 
     def _resultado_cita(self, libro, capitulo, versiculo, solo_numero):
         """Evento a ejecutar: cita completa, o solo el versículo."""
@@ -319,6 +284,8 @@ class Centinela:
                 "mostrar_obs": self._consumir_comando(),
             }
 
+        self.necesita_cita_completa = False
+
         return {
             "tipo": "REFERENCIA",
             "libro": libro,
@@ -327,90 +294,380 @@ class Centinela:
             "mostrar_obs": self._consumir_comando(),
         }
 
-    def _enviar_capitulo(self, evento):
-        """
-        Manda libro + capítulo ya, con todas las validaciones:
-        no repetir lo que el parcial ya mandó, ni lo de hace 2 s,
-        ni el capítulo en el que ya estamos.
-        """
-        _, libro, capitulo = evento
+    def _resultado_versiculo(self, numero):
+        """Versículo suelto, sin saber (o sin fiarse de) el capítulo."""
 
-        if evento == self.evento_ejecutado_en_parcial:
-            return None
-
-        if self._es_duplicado(evento):
-            return None
-
-        if self._es_repeticion(libro, capitulo, None):
-            return None
-
-        self.evento_ejecutado_en_parcial = evento
-        self._nuevo_capitulo(libro, capitulo)
-        self.ultimo_versiculo = None
-        self._registrar_posicion(libro, capitulo, None)
+        if (
+            self.necesita_cita_completa
+            and self.libro_actual is not None
+            and self.capitulo_actual is not None
+        ):
+            return self._resultado_cita(
+                self.libro_actual, self.capitulo_actual, numero, False
+            )
 
         return {
-            "tipo": "CAPITULO",
-            "libro": libro,
-            "capitulo": capitulo,
+            "tipo": "VERSICULO",
+            "versiculo": numero,
             "mostrar_obs": self._consumir_comando(),
         }
 
-    def tick(self):
-        """
-        Se llama muchas veces por segundo (con cada bloque de audio),
-        aunque el parcial no cambie. Solo sirve para capítulos cuyo
-        número aún podía crecer ("treinta"): si el parcial ya lleva
-        ESTABLE_INCOMPLETO segundos igual, se manda sin esperar a Vosk.
-        """
-        pendiente = self.pendiente_capitulo
+    def _versiculo_repetido(self, numero):
+        """Mismo versículo suelto repetido en 20 s (solo "miremos el 18")."""
+        ahora = time.monotonic()
 
-        if pendiente is None:
+        if (
+            numero == self.ultimo_versiculo
+            and ahora - self.tiempo_versiculo < VENTANA_VERSICULO
+            and not self.necesita_cita_completa
+        ):
+            self.tiempo_versiculo = ahora
+            return True
+
+        self.ultimo_versiculo = numero
+        self.tiempo_versiculo = ahora
+
+        if self.libro_actual is not None:
+            self._registrar_posicion(
+                self.libro_actual, self.capitulo_actual, numero
+            )
+
+        return False
+
+    # ==========================================
+    # LECTURA DEL BORRADOR
+    # ==========================================
+
+    def _tokens(self, palabras_parcial, ahora):
+        """Palabras de las frases vigentes + la frase en curso."""
+
+        self.enunciados = [
+            (p, t) for p, t in self.enunciados
+            if ahora - t <= TTL_BORRADOR
+        ]
+
+        pal, uid, tiempos = [], [], {}
+
+        for n, (palabras, t) in enumerate(self.enunciados):
+            tiempos[n] = t
+            pal.extend(palabras)
+            uid.extend([n] * len(palabras))
+
+        n = len(self.enunciados)
+        tiempos[n] = ahora
+        pal.extend(palabras_parcial)
+        uid.extend([n] * len(palabras_parcial))
+
+        return pal, uid, tiempos
+
+    def _parsear(self, pal, uid, tiempos):
+        """
+        Lee todas las palabras como UNA sola cita en construcción.
+        Devuelve un estado {libro, cap, ver, clave, con_cap, modo} o None.
+        Ignora lo que no sea libro, número, "capítulo", "versículo" o
+        una corrección ("no, el diecisiete").
+        """
+
+        n = len(pal)
+        libro = cap = ver = clave = None
+        con_cap = False
+        ult_fin = -1
+        ult_uid = None
+        ult_t = None
+        i = 0
+
+        def hueco(j):
+            """Palabras desconocidas entre el último elemento y j."""
+
+            if ult_fin < 0:
+                return 0
+
+            u = uid[j]
+            cuenta = 0
+
+            if u == ult_uid:
+                rango = range(ult_fin, j)
+            else:
+                k = j
+                while k > 0 and uid[k - 1] == u:
+                    k -= 1
+                rango = range(k, j)
+
+            for k in rango:
+                if pal[k] not in NEUTRAS and pal[k] not in CORRECCION:
+                    cuenta += 1
+
+            return cuenta
+
+        def numero_desde(j):
+            """Número que empieza en j (o tras UNA palabra desconocida)."""
+
+            saltadas = 0
+
+            while j < n and saltadas <= 1:
+
+                num, usadas = convertir_numero(pal[j:j + 4])
+
+                if num is not None and usadas > 0:
+                    return j, num, usadas
+
+                if pal[j] not in NEUTRAS:
+                    saltadas += 1
+
+                j += 1
+
             return None
 
-        if time.monotonic() - pendiente["desde"] < pendiente["espera"]:
+        while i < n:
+
+            u = uid[i]
+
+            # Borrador caducado: empezar de cero
+            if ult_t is not None and tiempos[u] - ult_t > TTL_BORRADOR:
+                libro = cap = ver = clave = None
+                con_cap = False
+                ult_fin = -1
+                ult_uid = ult_t = None
+
+            palabra = pal[i]
+
+            # ---------- libro ----------
+            enc = _libro_en(pal, i)
+
+            if enc is not None:
+
+                lib, ini, largo, cl = enc
+
+                # "versiculo tres del capitulo cinco de EXODO": el libro
+                # llega al final de la misma frase.
+                junta = (
+                    libro is None
+                    and (cap is not None or ver is not None)
+                    and ult_uid == u
+                    and hueco(i) <= 3
+                )
+
+                if not junta:
+                    cap = ver = None
+                    con_cap = False
+
+                libro, clave = lib, cl
+                ult_fin = i + largo
+                ult_uid = u
+                ult_t = tiempos[u]
+                i += largo
+                continue
+
+            # ---------- "capitulo N" / "versiculo N" ----------
+            es_cap = palabra in PALABRAS_CAPITULO
+            es_ver = palabra in MARCADORES_VERSICULO
+
+            if es_cap or es_ver:
+
+                encontrado = numero_desde(i + 1)
+
+                if encontrado is not None and not (
+                    libro is not None and hueco(i) > MAX_DESCONOCIDAS_MARCADOR
+                ):
+
+                    j, num, usadas = encontrado
+
+                    if es_cap:
+                        cap = num
+                        con_cap = True
+                        if libro is not None:
+                            ver = None
+                    else:
+                        ver = num
+
+                    ult_fin = j + usadas
+                    ult_uid = uid[j]
+                    ult_t = tiempos[uid[j]]
+                    i = j + usadas
+                    continue
+
+                i += 1
+                continue
+
+            # ---------- número suelto ----------
+            if libro is not None:
+
+                num, usadas = convertir_numero(pal[i:i + 4])
+
+                if num is not None and usadas > 0:
+
+                    asignado = False
+                    limite = (
+                        MAX_DESCONOCIDAS_NUMERO
+                        + (1 if self._comando_activo() else 0)
+                    )
+
+                    if i > 0 and pal[i - 1] in CORRECCION and cap is not None:
+                        # "dieciseis, NO, diecisiete"
+                        if ver is not None:
+                            ver = num
+                        else:
+                            cap = num
+                        asignado = True
+
+                    elif hueco(i) <= limite:
+
+                        if cap is None:
+                            cap = num
+                            asignado = True
+                        elif ver is None:
+                            ver = num
+                            asignado = True
+                        elif ver == cap:
+                            # "isaias uno ... uno dieciocho"
+                            ver = num
+                            asignado = True
+
+                    if asignado:
+                        ult_fin = i + usadas
+                        ult_uid = u
+                        ult_t = tiempos[u]
+
+                    i += usadas
+                    continue
+
+            i += 1
+
+        # ---------- resultado ----------
+        if libro is not None and cap is not None:
+            modo = "completo"
+        elif libro is None and cap is not None:
+            modo = "implicito"          # "capitulo veinte" (sin libro)
+        elif libro is None and ver is not None:
+            modo = "ver_solo"           # "versiculo ocho"
+        else:
             return None
 
-        self.pendiente_capitulo = None
+        return {
+            "libro": libro, "cap": cap, "ver": ver,
+            "clave": clave, "con_cap": con_cap, "modo": modo,
+        }
 
-        return self._enviar_capitulo(pendiente["evento"])
+    def _valida(self, est):
+        """Filtra libros ambiguos (ver CLAVES_ESTRICTAS / CLAVES_NOMBRES)."""
 
-    def _referencia_valida(self, ref):
-        """
-        Filtra libros ambiguos: ver CLAVES_ESTRICTAS / CLAVES_NOMBRES.
-        """
-        clave = ref.get("clave_libro")
+        clave = est["clave"]
 
         if clave in CLAVES_ESTRICTAS:
             exigir = True
-        elif clave in CLAVES_NOMBRES and ref["versiculo"] is None:
+        elif clave in CLAVES_NOMBRES and est["ver"] is None:
             exigir = True
         else:
             return True
 
-        return bool(ref.get("con_capitulo")) or self._comando_activo()
+        return est["con_cap"] or self._comando_activo()
 
-    def _numero_incompleto(self, palabras, inicio, usadas):
-        """
-        True si el parcial termina justo en un número
-        que todavía puede crecer:
-          "treinta"   -> "treinta y cinco"
-          "treinta y" -> "treinta y cinco"   (la 'y' colgando)
-        En ese caso esperamos al resultado final.
-        """
-        fin = inicio + usadas
-        resto = palabras[fin:]
+    def _resolver(self, est):
+        """"capitulo veinte" sin libro -> se aplica al último libro usado."""
 
-        # Si después del número vienen otras palabras, ya terminó.
-        if resto and resto != ["y"]:
-            return False
+        if est is None or est["modo"] != "implicito":
+            return est
 
-        ultima = palabras[fin - 1]
+        if (
+            self.libro_actual is None
+            or time.monotonic() - self.tiempo_capitulo
+            > VENTANA_LIBRO_ACTUAL
+        ):
+            return None
 
-        if resto == ["y"]:
-            return ultima in NUMEROS_ESPERAN_Y
+        est = dict(est)
+        est["libro"] = self.libro_actual
+        est["modo"] = "completo"
 
-        return ultima in NUMEROS_INCOMPLETOS
+        return est
+
+    # ==========================================
+    # DECIDIR QUÉ ENVIAR
+    # ==========================================
+
+    def _decidir(self, est):
+        """Convierte el estado del borrador en un evento (o None)."""
+
+        if est is None:
+            return None
+
+        ahora = time.monotonic()
+        fallo = self.necesita_cita_completa
+        actual = self.posicion_actual
+
+        # ---- versículo suelto, sin saber el capítulo ----
+        if est["modo"] == "ver_solo":
+
+            ver = est["ver"]
+
+            if self._versiculo_repetido(ver):
+                return None
+
+            return self._resultado_versiculo(ver)
+
+        libro, cap, ver = est["libro"], est["cap"], est["ver"]
+
+        mismo = (
+            actual is not None
+            and actual[0] == libro
+            and actual[1] == cap
+        )
+
+        edad = ahora - self.tiempo_posicion
+
+        # Tras un fallo se puede reintentar, pero no en cada parcial.
+        if fallo:
+            if mismo and actual[2] == ver and edad < 1.5:
+                return None
+            repetido = False
+        else:
+            repetido = mismo and edad <= VENTANA_POSICION
+
+        # ---- solo libro + capítulo ----
+        if ver is None:
+
+            if repetido:
+                self.tiempo_posicion = ahora
+                return None
+
+            self.ultimo_versiculo = None
+            self._registrar_posicion(libro, cap, None)
+            self.necesita_cita_completa = False
+
+            return {
+                "tipo": "CAPITULO",
+                "libro": libro,
+                "capitulo": cap,
+                "mostrar_obs": self._consumir_comando(),
+            }
+
+        # ---- con versículo ----
+        if repetido and actual[2] == ver:
+            self.tiempo_posicion = ahora
+            return None
+
+        solo = (
+            mismo
+            and not fallo
+            and edad <= VENTANA_SOLO_NUMERO
+        )
+
+        self.ultimo_versiculo = ver
+        self.tiempo_versiculo = ahora
+        self._registrar_posicion(libro, cap, ver)
+
+        return self._resultado_cita(libro, cap, ver, solo)
+
+    # ==========================================
+    # PRESENTACIÓN
+    # ==========================================
+
+    def _presentacion_en_cola(self, palabras):
+        cola = palabras[-MAX_PALABRAS_PRESENTACION:]
+        return any(
+            _contiene_frase(cola, c.split())
+            for c in COMANDOS_PRESENTACION
+        )
 
     # ==========================================
     # PARCIALES VOSK
@@ -418,213 +675,101 @@ class Centinela:
 
     def procesar_parcial(self, texto):
 
-        # Cada parcial vuelve a decidir si hay un capítulo pendiente;
-        # el anterior solo se conserva si sigue siendo el mismo.
-        previo_pendiente = self.pendiente_capitulo
-        self.pendiente_capitulo = None
-
-        palabras = normalizar_palabras(texto)
+        palabras = normalizar_palabras(texto, conservar=CONSERVAR)
 
         if not palabras:
             return None
-        if not self.presentacion_en_frase:
-            cola = palabras[-MAX_PALABRAS_PRESENTACION:]
-            if any(
-                _contiene_frase(cola, c.split())
-                for c in COMANDOS_PRESENTACION
-            ):
-                self.presentacion_en_frase = True
-                self.comando_hasta = 0.0
-                self.buffer.clear()
-                return {"tipo": "PRESENTACION"}
 
-        # Armar comando solo si está cerca del final del parcial.
+        # Presentación: se revisa en las últimas palabras de cada parcial
+        # (sirve en párrafos largos). La bandera evita repetirla mientras
+        # el mismo parcial sigue creciendo.
+        if not self.presentacion_en_frase and self._presentacion_en_cola(
+            palabras
+        ):
+            self.presentacion_en_frase = True
+            self.comando_hasta = 0.0
+            self.pendiente = None
+
+            return {"tipo": "PRESENTACION"}
+
         if self._hay_comando_cerca(palabras):
             self._armar_comando()
 
-        # =====================================
-        # "versiculo ocho"
-        # Se recorre de atrás hacia adelante: manda el
-        # ÚLTIMO "versiculo N" dicho en la frase.
-        # =====================================
+        ahora = time.monotonic()
+        pal, uid, tiempos = self._tokens(palabras, ahora)
 
-        for i in range(len(palabras) - 1, -1, -1):
+        largo = self._parsear(pal, uid, tiempos)
 
-            if palabras[i] not in PALABRAS_VERSICULO:
-                continue
+        inmediato = largo
+        pendiente = None
+        espera = 0.0
 
-            posicion = i + 1
-
-            while (
-                posicion < len(palabras)
-                and palabras[posicion] == "numero"
-            ):
-                posicion += 1
-
-            numero, usadas = convertir_numero(
-                palabras[posicion:]
-            )
-
-            if numero is None:
-                continue
-
-            if self._numero_incompleto(
-                palabras, posicion, usadas
-            ):
-                return None
-
-            # "versiculo tres del capitulo cinco de exodo": todavía
-            # falta el libro. Esperar en vez de buscar el 3 en el
-            # capítulo equivocado.
-            if (
-                any(
-                    p in PALABRAS_CAPITULO
-                    for p in palabras[posicion + usadas:]
-                )
-                and detectar_referencia(texto) is None
-            ):
-                return None
-
-            # ¿Ya dijo libro + capítulo en esta misma frase?
-            # "lucas once ... y empieza el versiculo dos"
-            ref = detectar_referencia(texto)
-
-            if ref is not None:
-
-                evento = (
-                    "REFERENCIA",
-                    ref["libro"],
-                    ref["capitulo"],
-                    numero,
-                )
-
-                if evento == self.evento_ejecutado_en_parcial:
-                    return None
-
-                if self._es_duplicado(evento):
-                    return None
-
-                if self._es_repeticion(
-                    ref["libro"], ref["capitulo"], numero
-                ):
-                    return None
-
-                solo = self._ya_en_capitulo(
-                    ref["libro"], ref["capitulo"]
-                )
-
-                self.evento_ejecutado_en_parcial = evento
-                self._nuevo_capitulo(
-                    ref["libro"], ref["capitulo"]
-                )
-                self.ultimo_versiculo = numero
-                self.tiempo_versiculo = time.monotonic()
-                self._registrar_posicion(
-                    ref["libro"], ref["capitulo"], numero
-                )
-
-                return self._resultado_cita(
-                    ref["libro"], ref["capitulo"], numero, solo
-                )
-
-            # Solo versículo
-            evento = ("VERSICULO", numero)
-
-            if evento == self.evento_ejecutado_en_parcial:
-                return None
-
-            if self._versiculo_repetido(numero):
-                return None
-
-            self.evento_ejecutado_en_parcial = evento
-
-            return {
-                "tipo": "VERSICULO",
-                "versiculo": numero,
-                "mostrar_obs": self._consumir_comando(),
-            }
-
-        # =====================================
-        # REFERENCIA COMPLETA ("juan tres dieciseis")
-        # =====================================
-
-        referencia = detectar_referencia(texto)
-
-        if referencia is None:
-            return None
-
-        if not self._referencia_valida(referencia):
-            return None
-
-        if referencia["versiculo"] is None:
-
-            # Solo libro + capítulo ("salmos cien", "juan uno").
-            evento = (
-                "CAPITULO",
-                referencia["libro"],
-                referencia["capitulo"],
-            )
-
-            if evento == self.evento_ejecutado_en_parcial:
-                return None
-
-            # Número completo: se manda de inmediato.
-            if not _termina_incompleto(palabras):
-                return self._enviar_capitulo(evento)
-
-            # Número que aún puede crecer ("treinta..."): esperar a que
-            # el parcial se estabilice (lo manda tick()). Si sigue
-            # creciendo ("treinta y cinco") se manda ya completo.
-            if (
-                previo_pendiente is not None
-                and previo_pendiente["evento"] == evento
-            ):
-                desde = previo_pendiente["desde"]
-            else:
-                desde = time.monotonic()
-
-            self.pendiente_capitulo = {
-                "evento": evento,
-                "desde": desde,
-                "espera": ESTABLE_INCOMPLETO,
-            }
-
-            return None
-
-        libro = referencia["libro"]
-        capitulo = referencia["capitulo"]
-        versiculo = referencia["versiculo"]
-
-        # Esperar si el número final aún puede crecer
-        # ("treinta" o "treinta y").
+        # Si el parcial acaba en un número que aún puede crecer
+        # ("treinta", "treinta y"), se manda lo anterior y se espera.
         if _termina_incompleto(palabras):
+
+            k = 2 if palabras[-1] == "y" else 1
+            corto = self._parsear(pal[:-k], uid[:-k], tiempos)
+
+            if _clave_estado(corto) != _clave_estado(largo):
+                inmediato = corto
+                pendiente = largo
+                espera = ESTABLE_INCOMPLETO
+
+        # Estados que siempre esperan un momento ("capitulo veinte"...)
+        if inmediato is not None and _espera_de(inmediato) > 0:
+            if pendiente is None:
+                pendiente = inmediato
+                espera = _espera_de(inmediato)
+            inmediato = None
+
+        if pendiente is not None:
+            espera = max(espera, _espera_de(pendiente))
+
+        # El que espera: se conserva el reloj mientras siga igual
+        previo = self.pendiente
+
+        if pendiente is not None and self._valida(pendiente):
+
+            if (
+                previo is not None
+                and _clave_estado(previo["estado"])
+                == _clave_estado(pendiente)
+            ):
+                desde = previo["desde"]
+            else:
+                desde = ahora
+
+            self.pendiente = {
+                "estado": pendiente,
+                "desde": desde,
+                "espera": espera,
+            }
+
+        else:
+            self.pendiente = None
+
+        if inmediato is None or not self._valida(inmediato):
             return None
 
-        evento = (
-            "REFERENCIA",
-            libro,
-            capitulo,
-            versiculo,
-        )
+        return self._decidir(inmediato)
 
-        if evento == self.evento_ejecutado_en_parcial:
+    def tick(self):
+        """
+        Se llama con cada bloque de audio: ejecuta lo que ya lleva
+        suficiente tiempo estable ("treinta", "capitulo veinte"...).
+        """
+        pend = self.pendiente
+
+        if pend is None:
             return None
 
-        if self._es_duplicado(evento):
+        if time.monotonic() - pend["desde"] < pend["espera"]:
             return None
 
-        if self._es_repeticion(libro, capitulo, versiculo):
-            return None
+        self.pendiente = None
 
-        solo = self._ya_en_capitulo(libro, capitulo)
-
-        self.evento_ejecutado_en_parcial = evento
-        self._nuevo_capitulo(libro, capitulo)
-        self.ultimo_versiculo = versiculo
-        self.tiempo_versiculo = time.monotonic()
-        self._registrar_posicion(libro, capitulo, versiculo)
-
-        return self._resultado_cita(libro, capitulo, versiculo, solo)
+        return self._decidir(self._resolver(pend["estado"]))
 
     # ==========================================
     # RESULTADOS FINALES VOSK
@@ -632,45 +777,38 @@ class Centinela:
 
     def procesar(self, texto):
 
-        # Guardar lo que ejecutó el parcial y limpiarlo SIEMPRE:
-        # un final cierra la frase, pase lo que pase después.
-        ejecutado = self.evento_ejecutado_en_parcial
-        self.evento_ejecutado_en_parcial = None
-        self.pendiente_capitulo = None
         presentacion_ya = self.presentacion_en_frase
         self.presentacion_en_frase = False
+        self.pendiente = None
 
-        palabras_nuevas = normalizar_palabras(texto)
+        palabras = normalizar_palabras(texto, conservar=CONSERVAR)
 
-        if not palabras_nuevas:
+        if not palabras:
             return None
 
         # --------------------------------------
         # PRESENTACIÓN
-        # (por palabras completas, no por subcadena, y solo
-        # en frases cortas: el comando se dice solo)
         # --------------------------------------
 
         es_presentacion = False
 
-        if presentacion_ya:
-            return None
-
-        if len(palabras_nuevas) <= MAX_PALABRAS_PRESENTACION:
+        if len(palabras) <= MAX_PALABRAS_PRESENTACION:
             es_presentacion = any(
-                _contiene_frase(palabras_nuevas, c.split())
+                _contiene_frase(palabras, c.split())
                 for c in COMANDOS_PRESENTACION
             )
 
         if not es_presentacion:
             es_presentacion = (
-                len(palabras_nuevas) == 1
-                and palabras_nuevas[0] in COMANDOS_PRESENTACION_SOLOS
+                len(palabras) == 1
+                and palabras[0] in COMANDOS_PRESENTACION_SOLOS
             )
 
-        if es_presentacion:
+        # Si el parcial ya la mandó no se repite, pero el resto de la
+        # frase (citas, versículos...) se sigue procesando.
+        if es_presentacion and not presentacion_ya:
             self.comando_hasta = 0.0
-            self.buffer.clear()
+            self.enunciados.clear()
 
             return {"tipo": "PRESENTACION"}
 
@@ -678,209 +816,41 @@ class Centinela:
         # COMANDO BIBLIA
         # --------------------------------------
 
-        if self._hay_comando_cerca(palabras_nuevas):
+        if self._hay_comando_cerca(palabras):
             self._armar_comando()
 
         # --------------------------------------
-        # BUFFER (las palabras viejas caducan)
+        # BORRADOR: esta frase pasa a ser parte de lo vigente
         # --------------------------------------
 
         ahora = time.monotonic()
+        pal, uid, tiempos = self._tokens(palabras, ahora)
 
-        self.buffer = [
-            (p, t) for p, t in self.buffer
-            if ahora - t <= TTL_BUFFER
-        ]
-        self.buffer.extend((p, ahora) for p in palabras_nuevas)
-        self.buffer = self.buffer[-self.max_palabras:]
+        self.enunciados.append((palabras, ahora))
+        self.enunciados = self.enunciados[-12:]
 
-        contexto = " ".join(p for p, _ in self.buffer)
+        est = self._resolver(self._parsear(pal, uid, tiempos))
 
-        # ======================================
-        # 1. REFERENCIA COMPLETA / CAPÍTULO
-        # ======================================
+        if est is not None and self._valida(est):
 
-        referencia = detectar_referencia(contexto)
+            evento = self._decidir(est)
 
-        if (
-            referencia is not None
-            and not self._referencia_valida(referencia)
-        ):
-            referencia = None
+            if evento is not None:
+                return evento
 
-        if referencia is not None:
-
-            libro = referencia["libro"]
-            capitulo = referencia["capitulo"]
-            versiculo = referencia["versiculo"]
-
-            self._nuevo_capitulo(libro, capitulo)
-
-            # El parcial ya mandó libro+capítulo+versículo:
-            # el final de solo "capítulo" no debe pisarlo.
-            if (
-                versiculo is None
-                and ejecutado is not None
-                and ejecutado[0] == "REFERENCIA"
-                and ejecutado[1] == libro
-                and ejecutado[2] == capitulo
-            ):
-                self.comando_hasta = 0.0
-                self.buffer.clear()
-                return None
-
-            if versiculo is None:
-                evento = ("CAPITULO", libro, capitulo)
-                resultado = {
-                    "tipo": "CAPITULO",
-                    "libro": libro,
-                    "capitulo": capitulo,
-                }
-            else:
-                evento = (
-                    "REFERENCIA", libro, capitulo, versiculo
-                )
-                resultado = {
-                    "tipo": "REFERENCIA",
-                    "libro": libro,
-                    "capitulo": capitulo,
-                    "versiculo": versiculo,
-                }
-
-            self.buffer.clear()
-
-            # Ya ejecutado por el parcial: no repetir.
-            if evento == ejecutado:
-                self.comando_hasta = 0.0
-                return None
-
-            if self._es_duplicado(evento):
-                return None
-
-            if self._es_repeticion(libro, capitulo, versiculo):
-                self.comando_hasta = 0.0
-                return None
-
-            solo = (
-                versiculo is not None
-                and self._ya_en_capitulo(libro, capitulo)
-            )
-
-            if versiculo is None:
-                # e-Sword vuelve al inicio del capítulo: el versículo
-                # anterior ya no cuenta como "repetido".
-                self.ultimo_versiculo = None
-            else:
-                self.ultimo_versiculo = versiculo
-                self.tiempo_versiculo = time.monotonic()
-
-            self._registrar_posicion(libro, capitulo, versiculo)
-
-            if solo:
-                return self._resultado_cita(
-                    libro, capitulo, versiculo, True
-                )
-
-            resultado["mostrar_obs"] = self._consumir_comando()
-            return resultado
-
-        # ======================================
-        # 2. CORRECCIÓN RÁPIDA
-        # "Isaias uno" -> "uno dieciocho"
-        # ======================================
-
-        if (
-            self.capitulo_actual is not None
-            and time.monotonic() - self.tiempo_capitulo
-            <= self.ventana_correccion
-        ):
-
-            numero1, usadas1 = convertir_numero(
-                palabras_nuevas
-            )
-
-            if (
-                numero1 == self.capitulo_actual
-                and usadas1 > 0
-            ):
-
-                numero2, _ = convertir_numero(
-                    palabras_nuevas[usadas1:]
-                )
-
-                if numero2 is not None:
-
-                    if self._versiculo_repetido(numero2):
-                        return None
-
-                    self.buffer.clear()
-
-                    return {
-                        "tipo": "VERSICULO",
-                        "versiculo": numero2,
-                        "mostrar_obs": self._consumir_comando(),
-                    }
-
-        # ======================================
-        # 3. "VERSICULO 18"
-        # (de atrás hacia adelante: manda el último)
-        # ======================================
-
-        for i in range(len(palabras_nuevas) - 1, -1, -1):
-
-            if palabras_nuevas[i] not in PALABRAS_VERSICULO:
-                continue
-
-            posicion = i + 1
-
-            while (
-                posicion < len(palabras_nuevas)
-                and palabras_nuevas[posicion] == "numero"
-            ):
-                posicion += 1
-
-            numero, _ = convertir_numero(
-                palabras_nuevas[posicion:]
-            )
-
-            if numero is None:
-                continue
-
-            evento = ("VERSICULO", numero)
-
-            self.buffer.clear()
-
-            # Ya ejecutado en el parcial o repetido.
-            if evento == ejecutado:
-                self.comando_hasta = 0.0
-                return None
-
-            if self._versiculo_repetido(numero):
-                return None
-
-            return {
-                "tipo": "VERSICULO",
-                "versiculo": numero,
-                "mostrar_obs": self._consumir_comando(),
-            }
-
-        # ======================================
-        # 4. "MIREMOS EL 18"
-        # Solo con comando vigente, sin libro, y el número
-        # tiene que estar al inicio de la frase (no en
-        # cualquier parte).
-        # ======================================
+        # --------------------------------------
+        # "MIREMOS EL 18": solo con comando vigente, sin libro, y el
+        # número al inicio de la frase.
+        # --------------------------------------
 
         if (
             self._comando_activo()
-            and not contiene_libro(" ".join(palabras_nuevas))
+            and not contiene_libro(" ".join(palabras))
         ):
 
-            for i in range(min(3, len(palabras_nuevas))):
+            for i in range(min(3, len(palabras))):
 
-                numero, _ = convertir_numero(
-                    palabras_nuevas[i:]
-                )
+                numero, _ = convertir_numero(palabras[i:])
 
                 if numero is None:
                     continue
@@ -888,12 +858,6 @@ class Centinela:
                 if self._versiculo_repetido(numero):
                     return None
 
-                self.buffer.clear()
-
-                return {
-                    "tipo": "VERSICULO",
-                    "versiculo": numero,
-                    "mostrar_obs": self._consumir_comando(),
-                }
+                return self._resultado_versiculo(numero)
 
         return None
