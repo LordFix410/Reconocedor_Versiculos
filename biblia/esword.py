@@ -22,7 +22,24 @@ PREFIJO_VENTANA = "e-sword"
 REINTENTOS_VENTANA = 6
 ESPERA_SIN_VENTANA = 0.15
 
+# Pausas para que e-Sword termine de cargar antes de la siguiente
+# búsqueda. Solo frenan el hilo de acciones (Vosk sigue escuchando) y
+# solo lo que falte desde que terminó la búsqueda anterior.
+PAUSA_TRAS_CAPITULO = 0.45     # después de abrir un capítulo / cita completa
+PAUSA_TRAS_VERSICULO = 0.12    # después de mandar solo un número
+
+# Espera extra cuando hubo que traer e-Sword al frente (estaba en otra
+# ventana): la ventana ya está activa, pero su cuadro de búsqueda tarda.
+ESPERA_TRAS_ACTIVAR = 0.25
+
+# Ctrl+A después de Ctrl+L: si en el cuadro ya había texto (por ejemplo lo
+# que estabas escribiendo), se selecciona y la cita lo reemplaza.
+# Ponlo en False si notas que algún Ctrl+A cae donde no debe.
+LIMPIAR_CAMPO = True
+
 _ventana = None
+_fin_ultima = 0.0
+_pausa_ultima = 0.0
 
 pyautogui.PAUSE = 0
 pydirectinput.PAUSE = 0
@@ -137,6 +154,34 @@ def preparar_ventana():
 
 
 def buscar(referencia, mostrar_obs=False):
+    """
+    Envoltorio de _buscar(): respeta una pausa mínima desde la búsqueda
+    anterior (e-Sword necesita un momento para cargar un capítulo antes
+    de recibir el versículo). Devuelve True si la búsqueda se hizo.
+    """
+
+    global _fin_ultima, _pausa_ultima
+
+    falta = _pausa_ultima - (time.monotonic() - _fin_ultima)
+
+    if falta > 0:
+        time.sleep(falta)
+
+    ok = _buscar(referencia, mostrar_obs)
+
+    _fin_ultima = time.monotonic()
+
+    if not ok:
+        _pausa_ultima = 0.0
+    elif str(referencia).isdigit():
+        _pausa_ultima = PAUSA_TRAS_VERSICULO
+    else:
+        _pausa_ultima = PAUSA_TRAS_CAPITULO
+
+    return ok
+
+
+def _buscar(referencia, mostrar_obs=False):
 
     global _ventana
 
@@ -160,10 +205,16 @@ def buscar(referencia, mostrar_obs=False):
         #    NO se teclea nada en otra aplicación)
         # =====================================
 
+        previa = obtener_ventana()
+        ya_al_frente = previa is not None and _en_primer_plano(previa)
+
         ventana = preparar_ventana()
 
         if ventana is None:
             return False
+
+        if not ya_al_frente:
+            time.sleep(ESPERA_TRAS_ACTIVAR)
 
         # =====================================
         # 3. CTRL + L (comando de e-Sword)
@@ -190,6 +241,17 @@ def buscar(referencia, mostrar_obs=False):
         if not _en_primer_plano(ventana):
             print("⚠️ e-Sword perdió el foco, no se escribe la cita")
             return False
+
+        if LIMPIAR_CAMPO:
+
+            pyautogui.keyDown("ctrl")
+
+            try:
+                time.sleep(0.01)
+                pyautogui.press("a")
+                time.sleep(0.01)
+            finally:
+                pyautogui.keyUp("ctrl")
 
         pyautogui.write(
             str(referencia),

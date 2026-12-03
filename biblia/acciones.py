@@ -14,6 +14,7 @@ Como todas pasan por el mismo hilo, nunca se pisan entre sí
 import queue
 import threading
 import time
+from datetime import datetime
 
 
 # Muestra cuánto tardó cada acción (en cola + ejecución).
@@ -72,8 +73,9 @@ class Trabajador:
             fin = time.monotonic()
 
             if MOSTRAR_TIEMPOS:
+                hora = datetime.now().strftime("%H:%M:%S.%f")[:-3]
                 print(
-                    f"⏱️ {nombre}: "
+                    f"⏱️ [{hora}] {nombre}: "
                     f"{(inicio - t_envio) * 1000:.0f} ms en cola + "
                     f"{(fin - inicio) * 1000:.0f} ms"
                 )

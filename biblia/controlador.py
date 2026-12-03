@@ -51,6 +51,16 @@ class Controlador:
         """Vosk cerró una frase sin texto."""
         self.centinela.fin_de_frase()
 
+    def _buscar_y_avisar(self, cita, mostrar_obs=False):
+        """
+        Corre en el hilo de acciones. Si e-Sword falla, se le avisa al
+        centinela para que el siguiente versículo vaya con cita completa.
+        """
+        ok = buscar(cita, mostrar_obs=mostrar_obs)
+
+        if not ok:
+            self.centinela.marcar_fallo()
+
     def _ejecutar(
         self,
         evento,
@@ -117,7 +127,7 @@ class Controlador:
         # Se ejecuta en el hilo de acciones: Vosk no espera a e-Sword.
         enviar(
             f"buscar {cita}",
-            buscar,
+            self._buscar_y_avisar,
             cita,
             mostrar_obs=evento["mostrar_obs"],
             clave=(cita, evento["mostrar_obs"]),
