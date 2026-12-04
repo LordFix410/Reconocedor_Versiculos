@@ -1,4 +1,4 @@
-﻿import time
+import time
 import re
 import unicodedata
 import pyautogui
@@ -164,14 +164,15 @@ VERSIONES = [
 
     {
         "comandos": [
-            "serafìn de ausejo",
+            # Serafín de Ausejo: SOLO se activa si antes se dice
+            # explícitamente "versión" o "traducción".
+            "serafin de ausejo",
             "serafin",
-            "fin de",
+            "serafina",
             "ausejo",
             "a sexo",
-            "au",
             "au sexo",
-            "aun"
+            "se"
         ],
         "pos": (1650, 387),
     },
@@ -184,7 +185,8 @@ VERSIONES = [
             "te el dia",
             "pelea",
             "de lear",
-            "actual"
+            "actual",
+            "te"
         ],
         "pos": (1703, 390),
     },
@@ -366,15 +368,12 @@ COMANDOS_ORDENADOS = sorted(
 # AJUSTES DE DETECCIÓN
 # ============================================================
 #
-# REGLA GENERAL: el nombre de una versión funciona SOLO, sin decir
-# "versión" ("...la biblia de las americas...", "dios habla hoy").
+# REGLA GENERAL: la mayoría de versiones puede reconocerse por su nombre.
 #
-# EXCEPCIONES (necesitan palabra clave pegada):
-#   1) "Al Día" y "Jerusalén": se confunden con lectura normal
-#      ("hubo un día", "al llegar a Jerusalén").
-#   2) Palabras comunes del español que Vosk usa como error de otra
-#      versión ("puede", "cita", "sesenta", "actual"...): solas
-#      serían un desastre, así que también piden palabra clave.
+# EXCEPCIONES (necesitan palabra clave explícita):
+#   - Al Día y Jerusalén, por confundirse con palabras/frases normales.
+#   - Serafín de Ausejo: SIEMPRE requiere "versión" o "traducción".
+#   - Alias débiles que podrían aparecer en una conversación normal.
 
 PALABRAS_CLAVE = {
     "version", "biblia", "traduccion", "lenguaje", "aversion"
@@ -382,7 +381,7 @@ PALABRAS_CLAVE = {
 
 # Palabras clave que dicen "esto es una versión" sin lugar a dudas.
 CLAVES_VERSION = {
-    "version", "traduccion", "aversion", "lenguaje"
+    "version", "traduccion"
 }
 
 # Máximo de palabras permitidas ENTRE la palabra clave y el comando
@@ -398,7 +397,10 @@ RELLENO_CLAVE = {"de", "la", "del"}
 POS_EXIGEN_CLAVE = {
     (1031, 391),   # Biblia al Día
     (1521, 393),   # Biblia de Jerusalén
+    (1650, 387),   # Serafín de Ausejo: requiere "versión" o "traducción"
 }
+
+POS_SERAFIN_AUSEJO = (1650, 387)
 
 
 def _norm(lista):
@@ -420,12 +422,10 @@ DEBILES = _norm([
     "de ti", "de te", "cab", "cita", "de cita", "visita", "pepita",
     "puede", "pediste", "vedette", "diste", "castilla",
     "para todos", "sencillo", "internacional", "viviente",
-    "arcas", "fernandez", "serafin",
+    "arcas", "fernandez",
     # "torres" solo vale pegado a la clave ("version torres"):
     # si no, "las torres de la ciudad" cambiaría la versión.
     "torres",
-    # "aun" ("aún") es una palabra muy común: ver SOLO_CON_VERSION.
-    "aun", "au",
 ])
 
 # Los más peligrosos ("la biblia puede transformar...") solo valen
@@ -434,8 +434,6 @@ SOLO_CON_VERSION = _norm([
     "puede", "pediste", "vedette", "diste", "cita", "de cita",
     "visita", "pepita", "pelea", "de ti", "de te", "fin de",
     "bad", "sesenta", "castilla", "june",
-    # "version aun" sí; "aun" suelto o "biblia aun..." no.
-    "aun", "au",
 ])
 
 # Frases normales de sermón que contienen un nombre de versión:
@@ -494,13 +492,26 @@ def _buscar_tras_clave(palabras, indice_clave):
         if j > MAX_PALABRAS_ENTRE:
             continue
 
-        # Al Día / Jerusalén: pegado, o con un solo "de/la/del" en medio
+        # Al Día / Jerusalén / Serafín de Ausejo: requieren una
+        # palabra clave explícita y cercana.
         if comando in REQUIEREN_CLAVE:
 
             if j > 1:
                 continue
 
             if j == 1 and resto[0] not in RELLENO_CLAVE:
+                continue
+
+        # Serafín de Ausejo es especialmente sensible: NO basta con
+        # "biblia", "lenguaje" ni otras claves genéricas. Debe decirse
+        # literalmente "versión" o "traducción" antes del alias.
+        if COMANDOS_NORMALIZADOS[comando]["pos"] == POS_SERAFIN_AUSEJO:
+            if clave not in CLAVES_VERSION:
+                continue
+
+            # La abreviatura "SE" debe ir inmediatamente después de
+            # "versión" o "traducción": nunca "versión de se...".
+            if comando == "se" and j != 0:
                 continue
 
         # Palabras comunes: solo pegadas a la clave
@@ -597,7 +608,7 @@ def buscar_version(texto):
 
     # --------------------------------------------------------
     # 2) SIN PALABRA CLAVE: el nombre de la versión basta
-    #    (menos Al Día, Jerusalén y las palabras comunes)
+    #    (menos Al Día, Jerusalén, Serafín de Ausejo y palabras comunes)
     # --------------------------------------------------------
 
     return _buscar_sin_clave(palabras)
