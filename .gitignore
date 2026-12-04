@@ -32,8 +32,13 @@ desktop.ini
 
 # Archivos temporales
 *.tmp
+
+
+# Archivos temporales
+*.tmp
 *.temp
 
 # Archivos de registros
 logs/
 *.log
+
