@@ -1455,3 +1455,681 @@ LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reco
 🎤 nieto
 
 🎤 es su lugar se echó a iban a pasar que dios me los bendiga gracias por estar acá con nosotros
+[2026-12-03 23:30:32] vigilante: iniciado (PID 8468, Python 3.15.0b4)
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+
+♻️ Tiempo de reinicio alcanzado.
+♻️ Reiniciando para liberar memoria...
+[2026-12-04 00:30:39] vigilante: reinicio programado; se vuelve a abrir
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+[2026-12-04 07:35:51] vigilante: iniciado (PID 8416, Python 3.15.0b4)
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+
+♻️ Tiempo de reinicio alcanzado.
+♻️ Reiniciando para liberar memoria...
+[2026-12-04 08:58:51] vigilante: reinicio programado; se vuelve a abrir
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+⚡ Apocalipsis 21
+📖 Abriendo búsqueda e-Sword
+⏱️ [09:28:38.009] buscar Apocalipsis 21: 0 ms en cola + 120 ms
+⚡ Apocalipsis 22
+📖 Abriendo búsqueda e-Sword
+⏱️ [09:28:38.576] buscar Apocalipsis 22: 0 ms en cola + 453 ms
+⚡ 3
+📖 Abriendo búsqueda e-Sword
+⏱️ [09:28:39.140] buscar 3: 0 ms en cola + 511 ms
+
+🎤 apocalipsis veintidós trece
+📖 13
+📖 Abriendo búsqueda e-Sword
+⏱️ [09:28:39.480] buscar 13: 0 ms en cola + 115 ms
+🔎 Después de version: valero
+🔎 Después de version: valera mil novecientos
+🔎 Después de version: valera mil novecientos sesenta
+
+🎤 versión valera mil novecientos sesenta
+🎯 Versión: sesenta
+⏱️ [09:28:51.389] clic versión sesenta: 0 ms en cola + 11 ms
+
+🎤 versión sesenta
+🎯 Versión: aun
+⏱️ [09:28:56.122] clic versión aun: 0 ms en cola + 7 ms
+
+🎤 versión aún
+🎯 Versión: torres
+⏱️ [09:29:04.522] clic versión torres: 0 ms en cola + 17 ms
+
+🎤 versión torres jamás
+🔎 Después de version: cero
+🔎 Después de version: ser opina usted
+
+🎤 versión cero fin usted
+🔎 Después de version: cero fin usted
+🔎 Después de version: se
+🔎 Después de version: serafina
+🔎 Después de version: serafina observo
+
+🎤 versión se refina observó
+🔎 Después de version: se refina observo
+🔎 Después de version: serafina
+🔎 Después de version: serafina use
+
+🎤 versión serafina usted
+🔎 Después de version: serafina usted
+🔎 Después de biblia: serafina
+🔎 Después de biblia: serafina usted
+
+🎤 biblia serafina usted
+🔎 Después de version: de
+🔎 Después de version: a
+🔎 Después de version: a una
+
+🎤 versión a una
+🎯 Versión: aun
+⏱️ [09:29:32.121] clic versión aun: 0 ms en cola + 8 ms
+
+🎤 versión aún
+[2026-12-04 09:33:47] vigilante: iniciado (PID 7124, Python 3.15.0b4)
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+
+🎤 andenes
+
+🎤 a viernes
+
+🎤 los
+
+🎤 sino
+
+🎤 o siglos
+
+🎤 o
+
+🎤 palabra virus
+
+🎤 para envíos
+🎯 Versión: se
+⏱️ [09:35:43.815] clic versión se: 0 ms en cola + 8 ms
+
+🎤 hará libres los dos haberme después
+
+🎤 aires argentina
+
+🎤 verdes halagos
+
+🎤 para para para
+
+🎤 los regalos para de número dos
+
+🎤 vida héroes
+
+🎤 ejemplo
+
+🎤 de los
+
+🎤 tres
+
+🎤 el ardor guerrero los verbo del brazo
+
+🎤 regalos el ondulaciones del proceder vez
+
+🎤 mejor álbum dormir en honor al ritmo
+
+🎤 mhm
+
+🎤 verano y
+
+🎤 el
+
+🎤 nacional
+
+🎤 excelente muy pequeñas
+
+🎤 carmen
+
+🎤 mil
+
+🎤 los ángeles
+
+🎤 no solo
+
+🎤 sr
+
+🎤 nunca
+
+🎤 la
+
+🎤 mhm
+
+🎤 más
+
+🎤 lee
+
+🎤 rápido
+
+🎤 sr
+
+🎤 no no
+
+🎤 leo pues ahora yo decía noche hora del ya no tiene las penas que usted yo todavía tenemos
+
+🎤 que
+🎯 Versión: se
+⏱️ [09:48:47.122] clic versión se: 0 ms en cola + 15 ms
+
+🎤 que muchas responsabilidades que el pago de no sé qué que el pago de la casa que el pago de la luz que el pago del colegio que que no sé qué pasó que enfermedad aquí o tantas cosas que se enfrenta en la vida el llano el llano ella desvío descanso
+
+🎤 pero qué lindo saber de qué en la voluntad perfecta de dios estaba establecido ya
+⚡ 2 Corintios 5
+📖 Abriendo búsqueda e-Sword
+⏱️ [09:49:21.470] buscar 2 Corintios 5: 0 ms en cola + 118 ms
+
+🎤 cuando de vamos a la segunda carta del apóstol pablo segunda carta de los corintios capítulo cinco onza leer un poquito
+🎯 Versión: se
+⏱️ [09:49:34.853] clic versión se: 0 ms en cola + 4 ms
+
+🎤 dicen porque sabemos que si nuestra morada terrestre está hablando del cuerpo este tabernáculo sedes hiciere tenemos de dios
+
+🎤 estas regresas de isaías mijo
+
+🎤 tenemos un edificio hecho por dios una casa no fabricada por mano de hombre eterna situada en los cielos
+🎯 Versión: se
+⏱️ [09:49:59.168] clic versión se: 0 ms en cola + 6 ms
+
+🎤 quiere decir que esta está mora se va deteriorando
+🎯 Versión: se
+⏱️ [09:50:01.756] clic versión se: 0 ms en cola + 6 ms
+
+🎤 se va deteriorando
+
+🎤 no estamos como cuando teníamos quince años como cuando tenía veinte años conforme va pasando los años yo he escuchado y pa todos de veinte años abante a quejándose de las rodillas de pero es así sea
+
+🎤 that está está morada terrenal
+🎯 Versión: se
+⏱️ [09:50:26.335] clic versión se: 0 ms en cola + 103 ms
+
+🎤 sí señor se tardaré un poquito en su venida
+
+🎤 tarde o temprano nos va a tocar estar así
+
+🎤 es una ley de la vida
+
+🎤 puede ser por una enfermedad pueden ser
+[2026-12-04 10:05:48] vigilante: iniciado (PID 8296, Python 3.15.0b4)
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+
+🎤 el contexto dice el está presente al señor está vivo que cese el reposo para la familia ese sea el consuelo
+⚡ Filipenses 2
+📖 Abriendo búsqueda e-Sword
+⏱️ [10:06:10.086] buscar Filipenses 2: 0 ms en cola + 470 ms
+⚡ 1
+📖 Abriendo búsqueda e-Sword
+⏱️ [10:06:10.651] buscar 1: 0 ms en cola + 166 ms
+🎯 Versión: sesenta
+⏱️ [10:06:11.486] clic versión sesenta: 0 ms en cola + 4 ms
+
+🎤 terminó con este versículo filipenses capítulo dos versículo uno versión sesenta
+
+🎤 dice por tanto si hay alguna consolación oiga bien en cristo si algún consuelo de amor si alguna comunión del espíritu si algún afecto entrañable si alguna mis serie
+
+🎤 día completar mi gozo sintiendo lo mismo
+
+🎤 teniendo el mismo amor unánimes sintiendo una misma cosa nada hagáis por contienda o por vanagloria antes bien como humildad estimando cada uno a los demás como superiores a él mismo no mirando cada un
+
+🎤 no por lo suyo propio
+
+🎤 sino cada cual también por lo de los otros haya pues en vosotros este sentir que hubo también en cristo jesús el cual siendo en forma de dios no estimó el ser igual a dios como cosa que aferrarse sino que se despojó a sí mismo tomando for
+
+🎤 de siervo hecho semejante a los hombres y estando en la condición de hombre se humilló a sí mismo haciéndose obediente hasta la muerte y muerte de cruz por lo cual dios también le exaltó hasta lo sumo y le dio un nombre que sobre todo nombre para que en el nombre de
+
+🎤 jesús se doble toda rodilla de los que están en los cielos y en la tierra y debajo de la tierra y toda lengua confiese que jesucristo es el señor para gloria de dios padre
+
+🎤 el tomó forma de
+
+🎤 de hombre
+
+🎤 habitó entre nosotros
+
+🎤 tabernáculo hizo en esta tierra y en la condición de hombre se humilló y dio su vida derramó su sangre por cada uno de nosotros
+
+🎤 así que esto que sea de reflexión para ti y para mí
+
+🎤 y quiero aprovechar entonces aquí están los popas
+
+🎤 pues si quieren tienen algunas palabras yo sé que aquí es un poco más práctico por el sonido y todo pues yo quiero dejarles un tiempito para que ustedes puedan tener algunas palabras para todos los presentes de gratitud lo que hay en su corazón
+
+🎤 nada hay tronar ese
+
+🎤 se un poco doloroso
+
+🎤 un hijo
+
+🎤 salvo que no le deseo a nadie
+
+🎤 quiero agradecer netos
+
+🎤 por el apoyo que nos han dado mi familia
+
+🎤 agradecerle el cada uno desde lo más profundo mi corazón
+
+🎤 el presente
+
+🎤 y por los amigos que vienen a despedir amigo gracias
+
+🎤 a los hermanos que han estado desde el primer día
+
+🎤 colaborando
+
+🎤 desvelando
+
+🎤 lo han hecho por amor
+
+🎤 por amor a cristo
+
+🎤 por amor a mi familia
+
+🎤 quiero agradecerle a cada uno de ustedes
+
+🎤 porque no ha habido
+
+🎤 pequeño
+
+🎤 por más que usted diga que traído
+
+🎤 ha sido grande delante del señor
+
+🎤 pongamos nuestro corazón delante del señor
+
+🎤 como decía mi pastor no sabemos que vivía la hora
+
+🎤 que nos vamos
+
+🎤 sólo sabemos el día que hacemos
+
+🎤 el idea que salimos de nuestra casa obrera trabajar
+
+🎤 pero no sabemos si vamos
+
+🎤 no sabemos la hora en el día que nos toca
+
+🎤 una mañana tuve una estaba solo que con él le decía
+
+🎤 que dios me novio
+
+🎤 no novio
+
+🎤 ese riesgo
+
+🎤 no hay despropósitos marcello
+🎯 Versión: te
+⏱️ [10:11:13.155] clic versión te: 0 ms en cola + 109 ms
+
+🎤 no podemos decir del señor señor porque te llevaste señor sabe
+
+🎤 la hora del día en que nosotros vamos
+
+🎤 sólo de decida mi corazón
+🎯 Versión: te
+⏱️ [10:11:27.714] clic versión te: 0 ms en cola + 102 ms
+
+🎤 el día que el señor te llame a su presencia
+
+🎤 dile heme aquí señor tu siervo escucha
+
+🎤 eso es lo que nosotros tenemos que hacer
+
+🎤 el señor nos habla de muchas maneras
+
+🎤 el señor nos habla de diferentes formas
+
+🎤 pero cuando hacemos caso omiso de las cosas
+
+🎤 no no va bien
+
+🎤 se oye duro
+
+🎤 se oye duro pero así es
+🔎 Después de biblia: todo lo
+🔎 Después de biblia: todo lo puedo en cristo
+🔎 Después de biblia: todo lo puedo en cristo que
+🔎 Después de biblia: todo lo puedo en cristo que me
+🔎 Después de biblia: todo lo puedo en cristo portales
+
+🎤 seis la biblia todo lo puedo en cristo que portales
+🔎 Después de biblia: todo lo puedo en cristo que portales
+
+🎤 la muerte
+
+🎤 no tiene poder sobre nosotros
+
+🎤 al contrario si dios no pudo vencer y dio la potestad el poder de poder la vencernos otros dame
+🎯 Versión: te
+⏱️ [10:12:39.969] clic versión te: 0 ms en cola + 109 ms
+
+🎤 te realmente les digo a todos ustedes
+
+🎤 gracias por ese apoyo incondicional
+
+🎤 que nos han dado a nosotros como familia
+
+🎤 lo apreciamos demasiado en serio
+
+🎤 lo apreciamos
+
+🎤 los amamos renombre de cristo cada uno de ustedes
+
+🎤 pero a veces muchas personas que uno conozco
+
+🎤 pero
+
+🎤 los amamos
+
+🎤 gracias a todos
+
+🎤 gracias ese quiero agradecerle a todas las personas que han demostrado el amor hacia mi familia y hacia leo se que aquí están todas sus compañeros de trabajo compañía
+
+🎤 verás que estudiaron con el la verdad que me sorprende mesa prenda y ver toda la cantidad de personas
+
+🎤 desde ayer hijo donde tenías escondidas a todas esas amigos porque si me quedé sorprendida entonces quiero agradecer a mis hermanas también en cristo el apoyo que nos dieron incondicional
+
+🎤 en cada momento cada una de ustedes estuvieron aquí
+
+🎤 quiero decirles que tal vez pudiera pensar
+
+🎤 no hay gritos no a llanto pero por qué la satisfacción más grande es dar siempre las cosas en vida
+
+🎤 ya como decía el pastor aunque yo grité ahora hay el no va a regresar ella no me va a decir mamá yo quiero que me des tal cosa ya no ya no el ya no siente haitiano en de aunque yo lo país que él no se va levantar a decirme mamá me duele entonces a dice que es mejor estar en la casa
+
+🎤 de luto que donde hay fiesta
+[2026-12-04 10:17:33] vigilante: iniciado (PID 6252, Python 3.15.0b4)
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+⚡ Apocalipsis 3
+📖 Abriendo búsqueda e-Sword
+⏱️ [10:18:30.917] buscar Apocalipsis 3: 0 ms en cola + 118 ms
+⚡ 20
+📖 Abriendo búsqueda e-Sword
+⏱️ [10:18:31.482] buscar 20: 0 ms en cola + 218 ms
+🔎 Después de version: sesenta
+🔎 Después de version: sesenta dice
+🔎 Después de version: sesenta dice he aqui
+🔎 Después de version: sesenta dice he aqui yo
+🔎 Después de version: sesenta dice he aqui yo estoy
+🔎 Después de version: sesenta dice he aqui yo estoy a la
+🔎 Después de version: sesenta dice he aqui yo estoy a la puerta
+🔎 Después de version: sesenta dice he aqui yo estoy a la puerta ese
+🔎 Después de version: sesenta dice he aqui yo estoy a la puerta ese senor
+🔎 Después de version: sesenta dice he aqui yo estoy a la puerta ese senor jesus
+
+🎤 hacia la casa de dios apocalipsis tres veinte en la versión sesenta dice he aquí yo estoy a la puerta ese señor jesús
+
+🎤 y estoy llamando
+
+🎤 si alguno oye mi voz y oye bien la decisión es personal y abre la puerta no solo es de oir hoy este hoy de oir a escuchar
+
+🎤 pero no solo se trata de eso para apaciguar ahora abre la puerta de tu corazón
+
+🎤 porque si abres la puerta dice el señor jesús hubiese que caballeroso nos abusivo
+
+🎤 el llega y toca hoy hoy esta mañana de un la utilizó y utilizó todavía en la vida de leo
+
+🎤 sigue utilizando su vida para que tu vinieras a oír porque por amor y el cariño
+
+🎤 a este muchacho tú estás sentado aquí pero dios está utilizando eso para que escuches la voz de dios está tocando que te toca abrir la puerta
+
+🎤 porque si abres dice el señor jesús entraré a él y cenaré con él y él conmigo va a haber una relación con dios
+
+🎤 entonces
+
+🎤 yo quiero que podemos hacer es la oración pero es una oración porque mira alguien me decía predicador pero cómo es eso de que que yo voy aceptar pues pues es bien sencillo
+
+🎤 todo invitar a que veas esta oración conmigo mientras medidas jaime vamos a hacer restauración y tú lo puedes hacer y si tú quieres recibir al señor jesús
+
+🎤 abre la puerta de tu corazón abre la puerta y del el señor aquí estoy que sea
+
+🎤 como un regalo también que tu hoy obtienen la salvación
+
+🎤 por la amistad este muchacho
+
+🎤 tienen lo conocemos debemos sabemos que
+
+🎤 era muy alegre muy extrovertido muy ocurrente a cuantos no nos sacó una sonrisa por lo que habla por lo que decía pero que hoy también tu recuerdes de que el día donde
+
+🎤 el ya no es tu en este ámbito terrenal tú le entregaste tu vida a cristo como es recibir a cristo sencillo si tú quieres aceptar a cristo no es necesario que también lo grites hay en tu corazón será tus ojos y hay en tu corazón dile señor jesús
+
+🎤 hoy reconozco que soy pecador que el pecado está en mi ser
+
+🎤 pero te reconozco
+
+🎤 que por el sacrificio que existen la cruz del calvario esa sangre limpia hoy te invito
+
+🎤 tres a mi corazón te abro la puerta de mi corazón
+
+🎤 hoy te reconozco como me señor y como mi salvador entra y siéntate en el trono de mi corazón entrada y transforma mes
+
+🎤 escríbeme nombre en el libro de la vida
+
+🎤 y te doy gracias por ese amor inmerecido
+
+🎤 eres tú mi salvador y agua está oración de fe
+
+🎤 en el nombre de jesús
+
+🎤 amén amén y amén
+
+🎤 sí si este está duración pues felicito
+
+🎤 ahora
+
+🎤 pues te toca buscar una iglesia buscar los
+
+🎤 y empezar a vivir de acuerdo a lo que dios quiere
+
+🎤 quiero decirles desde desde cada que
+
+🎤 vamos a proceder a
+
+🎤 o sepelio pero
+
+🎤 al finalizar hagan el cementerio de quiere regresar
+
+🎤 no te
+
+🎤 puesto puerta
+
+🎤 si pues tiene compromisos también debemos
+
+🎤 entonces
+
+🎤 vamos a proceder
+
+🎤 quiero pedirles primeramente que lo vamos hacer en el orden y vamos a hacerlo
+
+🎤 de la mejor forma posible luego pedir a usted que me a favor de ponerse sobre sus pies y vamos a desocupar el camino los servidores me ayudan a con los indicarles cómo se ponen las y hacia los costados
+
+🎤 pedir a los hermano de alabanza también que me den porque quiero que vayamos cantando el camino
+
+🎤 no voy a pedir que
+
+🎤 que este cortejo lo vamos hacer así el orden vamos a necesitar alguien que lleve flores por favor
+
+🎤 dice que los primos ahorita a juntarse y las flores yo quisiera que los padres pues no se dan a para tanto y que vayan a tránsito para que vamos humor tengo
+
+🎤 iba a necesitar entonces acaban por lo menos seis varones
+
+🎤 al salir acá vamos a agarrar de una misma calle para acá para el cementerio
+
+🎤 ya pues hay hermanos que gracias a dios también ya y avanzaron
+
+🎤 y están preparados para
+
+🎤 al avanzar a una cuadra por lo menos a dónde está el terreno baldío ahí vamos a hacer un cambio por si alguien quiere también colaborar en llevar el féretro
+
+🎤 en el terreno baldío
+
+🎤 sí puedes evans toda la otro varón que me ayude a llevarse la base por favor entonces primero van las las flores después retro
+
+🎤 tras los papás
+
+🎤 por favor
+
+🎤 vuelvo a mi hogar así moderado
+
+🎤 amén
+
+🎤 entonces se procedemos en el nombre de jesús
+
+🎤 porque necesito otro varón son seis varones otro varón acá
+
+🎤 sí
+
+🎤 a estamos entonces lo voy a pedir favor vamos a ir así en orden y y después de los padres pues vamos no no cepa chorreando muchachas
+
+🎤 ahora si tranquilos
+
+🎤 al salir aquí te una naves agarramos la calle que nos conduce el
+
+🎤 amén
+
+🎤 padre en el nombre de jesús pedimos la fortaleza pedimos señor
+
+🎤 que tu espíritu santo tomé el control
+
+🎤 este momento tan especial
+
+🎤 con todo amor señor
+
+🎤 hoy no nos despedimos
+
+🎤 de quien en vida leonardo sino que
+
+🎤 reconocemos que un día nos vamos
+
+🎤 bendecimos señor os años votos que no lo vuelvo ortiz lo prestas en
+
+🎤 hemos a la familia los padres madres no queda
+
+🎤 no quedado dijo
+
+🎤 en todo mi corazón
+
+🎤 ángel
+
+🎤 murcia
+
+🎤 el nombre de jesús amén amén
+
+🎤 oh jehová
+
+🎤 a
+
+🎤 se
+
+🎤 por favor
+
+🎤 el
+
+🎤 okay
+
+🎤 sí
+
+🎤 ah
+
+🎤 y
+
+🎤 y
+
+♻️ Tiempo de reinicio alcanzado.
+♻️ Reiniciando para liberar memoria...
+[2026-12-04 11:17:40] vigilante: reinicio programado; se vuelve a abrir
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...
+
+🎤 o
+
+🎤 mucho
+
+🎤 de
+
+♻️ Tiempo de reinicio alcanzado.
+♻️ Reiniciando para liberar memoria...
+[2026-12-04 12:17:41] vigilante: reinicio programado; se vuelve a abrir
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=11 max-active=4000 lattice-beam=4
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/HCLr.fst D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\Versiculos Vosk\Reconocedor_Versiculos\modelo/graph/phones/word_boundary.int
+🎤 Escuchando...

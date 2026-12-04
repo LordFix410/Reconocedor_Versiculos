@@ -1,0 +1,28 @@
+CAMBIOS REALIZADOS - DETECCION DE VERSIONES
+
+Problema identificado:
+- "se" estaba registrado como alias libre de Serafin de Ausejo.
+- "aun" y "au" tambien estaban registrados como alias.
+- voz.py procesa resultados parciales de Vosk, por lo que esos alias podian activar un clic antes de terminar la frase.
+
+Cambios:
+1. Serafin de Ausejo ahora requiere la palabra explicita "version" o "traduccion".
+2. La abreviatura "SE" solo se acepta inmediatamente despues de "version" o "traduccion".
+3. "serafin", "serafina", "ausejo" y variantes de reconocimiento solo funcionan cuando hay esa palabra clave explicita.
+4. Se eliminaron "aun" y "au" como alias.
+5. No se modificaron las coordenadas del boton ni la cola de acciones.
+
+Pruebas:
+- "se va deteriorando" -> no cambia la version.
+- "aun no se que paso" -> no cambia la version.
+- "version aun" -> no cambia la version.
+- "version se" -> selecciona Serafin de Ausejo.
+- "traduccion se" -> selecciona Serafin de Ausejo.
+- "version Serafin de Ausejo" -> selecciona Serafin de Ausejo.
+- "traduccion de Serafin de Ausejo" -> selecciona Serafin de Ausejo.
+- "Serafin de Ausejo" sin palabra clave -> no cambia la version.
+
+Instalacion:
+- Para aplicar solo el arreglo, reemplaza tu archivo biblia/versiones.py por versiones_actualizado.py, renombrándolo a versiones.py.
+- El ZIP incluye los archivos compartidos; dentro de biblia/ se encuentra versiones.py corregido.
+- Los otros archivos se conservaron sin cambios.
