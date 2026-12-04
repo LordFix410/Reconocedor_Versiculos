@@ -1,0 +1,35 @@
+# ==============================
+# PROYECTOR LETRAS
+# ==============================
+
+# Videos - se mantienen localmente
+Videos/
+
+# Logs generados por el servidor
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# IDE / Visual Studio Code
+.vscode/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Archivos temporales
+*.tmp
+*.temp
