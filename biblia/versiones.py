@@ -252,7 +252,6 @@ VERSIONES = [
             "lpd",
             "ele pe de",
             "pediste",
-            "vedette",
             "puede",
         ],
         "pos": (1459, 407),
@@ -315,7 +314,8 @@ VERSIONES = [
             "biblia torres amat",
             "torres amat",
             "torres amad",
-            "orres amato"
+            "orres amato",
+            "torres"
         ],
         "pos": (1865, 410),
     },
@@ -421,6 +421,11 @@ DEBILES = _norm([
     "puede", "pediste", "vedette", "diste", "castilla",
     "para todos", "sencillo", "internacional", "viviente",
     "arcas", "fernandez", "serafin",
+    # "torres" solo vale pegado a la clave ("version torres"):
+    # si no, "las torres de la ciudad" cambiaría la versión.
+    "torres",
+    # "aun" ("aún") es una palabra muy común: ver SOLO_CON_VERSION.
+    "aun", "au",
 ])
 
 # Los más peligrosos ("la biblia puede transformar...") solo valen
@@ -429,6 +434,8 @@ SOLO_CON_VERSION = _norm([
     "puede", "pediste", "vedette", "diste", "cita", "de cita",
     "visita", "pepita", "pelea", "de ti", "de te", "fin de",
     "bad", "sesenta", "castilla", "june",
+    # "version aun" sí; "aun" suelto o "biblia aun..." no.
+    "aun", "au",
 ])
 
 # Frases normales de sermón que contienen un nombre de versión:
