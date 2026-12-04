@@ -12,6 +12,11 @@ from biblia.controlador import Controlador
 from biblia.versiones import ControladorVersiones
 
 
+# Código con el que el programa se cierra cuando le toca el reinicio
+# de cada hora y lo lanzó el vigilante (iniciar.pyw): el vigilante lo
+# vuelve a abrir. Así nunca quedan dos copias corriendo.
+CODIGO_REINICIO = 3
+
 # Imprimir cada parcial en la consola de Windows es lento.
 # Ponlo en True solo cuando estés depurando lo que oye Vosk.
 MOSTRAR_PARCIALES = False
@@ -108,6 +113,10 @@ class BibliaVoz:
                         "\n♻️ Tiempo de reinicio alcanzado."
                         "\n♻️ Reiniciando para liberar memoria..."
                     )
+
+                    # Bajo el vigilante: solo cerrarse, él lo relanza.
+                    if os.environ.get("BIBLIA_VIGILADO") == "1":
+                        sys.exit(CODIGO_REINICIO)
 
                     if getattr(sys, "frozen", False):
 
