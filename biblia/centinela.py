@@ -1,8 +1,7 @@
-﻿import threading
+import threading
 import time
 
 from biblia.detector import (
-    contiene_libro,
     PALABRAS_CAPITULO,
     _libro_en,
 )
@@ -16,7 +15,7 @@ PALABRAS_VERSICULO = {
     "versiculo",
     "versiculos",
     "verso",
-    "versos"
+    "versos",
 }
 
 COMANDOS_BIBLIA = {
@@ -49,22 +48,19 @@ COMANDOS_PRESENTACION_SOLOS = {
 
 MAX_PALABRAS_PRESENTACION = 6
 
-VENTANA_COMANDO = 8.0       # seg que el comando "veamos/leamos" sigue vigente
-VENTANA_VERSICULO = 20.0    # seg para ignorar el mismo versículo repetido
-PALABRAS_CERCA = 10         # el comando debe estar en las últimas N palabras
-TTL_BUFFER = 10.0
-
-# Una cita que repite EXACTAMENTE donde ya se está se ignora durante este tiempo.
+VENTANA_COMANDO = 8.0
+VENTANA_VERSICULO = 20.0
+PALABRAS_CERCA = 10
 VENTANA_POSICION = 25.0
+VENTANA_LECTURA_ACTIVA = 8.0
 
-# Tiempo durante el cual se asume que el predicador está LEYENDO el pasaje
-# recién abierto: evita que números leídos del propio texto cambien de versículo.
-VENTANA_LECTURA_ACTIVA = 14.0
+ESTABLE_INCOMPLETO = 0.45
 
-# Espera si un número todavía puede crecer ("treinta" -> "treinta y cinco")
-ESTABLE_INCOMPLETO = 0.85
+# Corte duro para que ninguna espera o borrador en construcción se quede pegado:
+# si pasa este tiempo o este número de cambios sin cerrar, se rompe/limpia.
+MAX_SEGUNDOS_ESPERA = 6.0
+MAX_PASOS_ESPERA = 12
 
-# Ventana en la que basta mandar solo el número de versículo en e-Sword
 VENTANA_SOLO_NUMERO = 180.0
 
 CLAVES_ESTRICTAS = {
@@ -84,22 +80,24 @@ NUMEROS_INCOMPLETOS = (
 
 NUMEROS_ESPERAN_Y = NUMEROS_INCOMPLETOS | {"diez"}
 
-# Borrador corto: evita mezclar palabras de una explicación vieja con una cita nueva
-TTL_BORRADOR = 8.0
+TTL_BORRADOR = 12.0
+ESPERA_CAPITULO = 0.65
+UN_SOLO_CAPITULO = {"Abdias", "Filemon", "2 Juan", "3 Juan", "Judas"}
 
 NEUTRAS = {
     "numero", "en", "su", "eh", "ehh", "em", "mm", "mmm", "hm", "ah",
     "este", "esta", "pues", "bueno", "o", "sea", "digamos", "verdad",
+    "y", "el", "la", "los", "las", "de", "del", "creo", "que",
 }
 
 CORRECCION = {"no", "perdon", "perdone", "disculpe", "mejor", "digo"}
 CONSERVAR = {"no"}
 
-MAX_DESCONOCIDAS_NUMERO = 0
+MAX_DESCONOCIDAS_NUMERO = 2
 MAX_DESCONOCIDAS_MARCADOR = 4
 
-ESPERA_SIN_LIBRO = 0.9
-ESPERA_SOLO_VERSICULO = 0.55
+ESPERA_SIN_LIBRO = 0.8
+ESPERA_SOLO_VERSICULO = 0.45
 
 VENTANA_LIBRO_ACTUAL = 600.0
 
@@ -135,6 +133,8 @@ def _clave_estado(est):
 
 
 def _espera_de(est):
+    if est["modo"] == "completo" and est["ver"] is None:
+        return ESPERA_CAPITULO
     if est["modo"] == "implicito":
         return ESPERA_SIN_LIBRO
     if est["modo"] == "ver_solo":
@@ -168,8 +168,6 @@ class Centinela:
 
         self.posicion_actual = None
         self.tiempo_posicion = 0.0
-
-        # Marca hasta cuándo estamos en medio de una lectura recién proyectada
         self.lectura_hasta = 0.0
 
     # ==========================================
@@ -211,9 +209,20 @@ class Centinela:
         return time.monotonic() < self.lectura_hasta
 
     def _limpiar_borrador(self):
-        """Evita que frases ya ejecutadas contaminen lo que el predicador lea después."""
         self.enunciados.clear()
         self.pendiente = None
+
+    def _romper_espera_si_excede(self, ahora):
+        """Rompe la espera si lleva demasiado tiempo o demasiados cambios."""
+        pend = self.pendiente
+        if pend is None:
+            return
+
+        if (
+            ahora - pend["inicio_total"] > MAX_SEGUNDOS_ESPERA
+            or pend["pasos"] > MAX_PASOS_ESPERA
+        ):
+            self.pendiente = None
 
     # ==========================================
     # POSICIÓN
@@ -226,13 +235,12 @@ class Centinela:
         self.libro_actual = libro
         self.capitulo_actual = capitulo
         self.tiempo_capitulo = ahora
-        # Al abrir una cita o versículo, protegemos los siguientes segundos de lectura
         self.lectura_hasta = ahora + VENTANA_LECTURA_ACTIVA
 
     def _resultado_cita(self, libro, capitulo, versiculo, solo_numero):
         self._limpiar_borrador()
 
-        if solo_numero:
+        if solo_numero and libro is None:
             return {
                 "tipo": "VERSICULO",
                 "versiculo": versiculo,
@@ -253,8 +261,7 @@ class Centinela:
         self._limpiar_borrador()
 
         if (
-            self.necesita_cita_completa
-            and self.libro_actual is not None
+            self.libro_actual is not None
             and self.capitulo_actual is not None
         ):
             return self._resultado_cita(
@@ -272,7 +279,8 @@ class Centinela:
 
         if (
             numero == self.ultimo_versiculo
-            and ahora - self.tiempo_versiculo < VENTANA_VERSICULO
+            and self.posicion_actual is not None
+            and self.posicion_actual[2] == numero
             and not self.necesita_cita_completa
         ):
             self.tiempo_versiculo = ahora
@@ -347,7 +355,7 @@ class Centinela:
         def numero_desde(j):
             saltadas = 0
 
-            while j < n and saltadas <= 1:
+            while j < n and saltadas <= 2:
                 num, usadas = convertir_numero(pal[j:j + 4])
 
                 if num is not None and usadas > 0:
@@ -430,7 +438,7 @@ class Centinela:
                 i += 1
                 continue
 
-            # ---------- número suelto ----------
+            # ---------- número suelto tras libro ("juan 3 16" o "juan 3 no 16") ----------
             if libro is not None:
                 num, usadas = convertir_numero(pal[i:i + 4])
 
@@ -456,9 +464,7 @@ class Centinela:
                         elif ver is None:
                             ver = num
                             asignado = True
-                        elif ver == cap:
-                            ver = num
-                            asignado = True
+                        
 
                     if asignado:
                         ult_fin = i + usadas
@@ -470,11 +476,16 @@ class Centinela:
 
             i += 1
 
+        if libro in UN_SOLO_CAPITULO and cap is None and ver is not None:
+            cap = 1
+
         if libro is not None and cap is not None:
             modo = "completo"
         elif libro is None and cap is not None:
             modo = "implicito"
-        elif libro is None and ver is not None:
+        elif libro is None and ver is not None and con_ver:
+            # REGLA ESTRICTA: un número sin libro solo se trata como versículo
+            # si se dijo explícitamente "verso" / "versículo".
             modo = "ver_solo"
         else:
             return None
@@ -491,6 +502,11 @@ class Centinela:
         }
 
     def _valida(self, est):
+        if any(n is not None and not 1 <= n <= limite for n, limite in ((est["cap"], 150), (est["ver"], 176))):
+            return False
+        from biblia.validacion import CAPITULOS
+        if est["libro"] in CAPITULOS and est["cap"] is not None and est["cap"] > CAPITULOS[est["libro"]]:
+            return False
         clave = est["clave"]
 
         if clave in CLAVES_ESTRICTAS:
@@ -524,23 +540,22 @@ class Centinela:
     # ==========================================
 
     def _decidir(self, est, es_parcial=False):
-        if est is None:
+        if est is None or not self._valida(est):
             return None
 
         ahora = time.monotonic()
         fallo = self.necesita_cita_completa
         actual = self.posicion_actual
 
-        # Protección durante lectura activa:
-        # Si ya estamos leyendo un pasaje, no cambiamos por números sueltos
-        # a menos que haya intención explícita ("versículo...", "capítulo...",
-        # comando activo como "veamos/leamos/sigamos", o corrección "no, el 17").
+        # Protección durante lectura activa: si no hay señal explícita
+        # ("versículo", "capítulo", comando activo o corrección), no cambia.
         if (
             self._en_lectura_activa()
             and not self._comando_activo()
             and not est.get("con_ver")
             and not est.get("con_cap")
             and not est.get("corregido")
+            and not (est["modo"] == "completo" and est["ver"] is not None)
         ):
             if est["modo"] == "ver_solo":
                 return None
@@ -551,8 +566,11 @@ class Centinela:
             ):
                 return None
 
-        # ---- versículo suelto, sin saber el capítulo ----
+        # ---- versículo explícito ("verso 10" / "versículo 18") ----
         if est["modo"] == "ver_solo":
+            if not est.get("con_ver"):
+                return None
+
             ver = est["ver"]
 
             if self._versiculo_repetido(ver):
@@ -575,24 +593,11 @@ class Centinela:
                 return None
             repetido = False
         else:
-            repetido = mismo and edad <= VENTANA_POSICION
+            repetido = mismo
 
         # ---- solo libro + capítulo ----
         if ver is None:
-            # Si estamos leyendo ese mismo libro, en parcial no saltamos de capítulo
-            # sin palabra "capítulo" o comando activo (evita saltos por números leídos).
-            if (
-                es_parcial
-                and actual is not None
-                and actual[0] == libro
-                and not est.get("con_cap")
-                and not self._comando_activo()
-            ):
-                return None
-
             if repetido:
-                # No reiniciamos tiempo_posicion para no alargar artificialmente
-                # la ventana de solo-número mientras lee.
                 return None
 
             self.ultimo_versiculo = None
@@ -607,8 +612,9 @@ class Centinela:
                 "mostrar_obs": self._consumir_comando(),
             }
 
-        # ---- con versículo ----
-        if repetido and actual[2] == ver:
+        # ---- cita completa ("juan 3 16") -> se manda de una ----
+        if repetido and (actual[2] or 1) == ver:
+            self._limpiar_borrador()
             return None
 
         solo = (
@@ -640,6 +646,9 @@ class Centinela:
 
     def procesar_parcial(self, texto):
         with self._lock:
+            ahora = time.monotonic()
+            self._romper_espera_si_excede(ahora)
+
             palabras = normalizar_palabras(texto, conservar=CONSERVAR)
 
             if not palabras:
@@ -657,7 +666,6 @@ class Centinela:
             if self._hay_comando_cerca(palabras):
                 self._armar_comando()
 
-            ahora = time.monotonic()
             pal, uid, tiempos = self._tokens(palabras, ahora)
 
             largo = self._parsear(pal, uid, tiempos)
@@ -666,16 +674,27 @@ class Centinela:
             pendiente = None
             espera = 0.0
 
+            # Si el parcial acaba en un número incompleto ("treinta", "treinta y"),
+            # espera un momento por si crece antes de cerrar.
             if _termina_incompleto(palabras):
                 k = 2 if palabras[-1] == "y" else 1
                 corto = self._parsear(pal[:-k], uid[:-k], tiempos)
 
                 if _clave_estado(corto) != _clave_estado(largo):
-                    inmediato = corto
+                    inmediato = None
                     pendiente = largo
                     espera = ESTABLE_INCOMPLETO
 
-            if inmediato is not None and _espera_de(inmediato) > 0:
+            # Si ya viene cita completa ("juan 3 16") o se está corrigiendo ("no, 16"),
+            # se manda de inmediato sin retenerla por esperas secundarias.
+            if (
+                inmediato is not None
+                and inmediato.get("modo") == "completo"
+                and inmediato.get("ver") is not None
+            ):
+                pendiente = None
+                espera = 0.0
+            elif inmediato is not None and _espera_de(inmediato) > 0:
                 if pendiente is None:
                     pendiente = inmediato
                     espera = _espera_de(inmediato)
@@ -693,12 +712,28 @@ class Centinela:
                     == _clave_estado(pendiente)
                 ):
                     desde = previo["desde"]
+                    inicio_total = previo["inicio_total"]
+                    pasos = previo["pasos"] + 1
                 else:
                     desde = ahora
+                    inicio_total = ahora
+                    pasos = 1
+
+                if (
+                    ahora - inicio_total > MAX_SEGUNDOS_ESPERA
+                    or pasos > MAX_PASOS_ESPERA
+                ):
+                    # Corte duro: se rompe la espera y se ejecuta lo que ya haya
+                    self.pendiente = None
+                    if self._valida(pendiente):
+                        return self._decidir(pendiente, es_parcial=True)
+                    return None
 
                 self.pendiente = {
                     "estado": pendiente,
                     "desde": desde,
+                    "inicio_total": inicio_total,
+                    "pasos": pasos,
                     "espera": espera,
                 }
             else:
@@ -711,12 +746,15 @@ class Centinela:
 
     def tick(self):
         with self._lock:
+            ahora = time.monotonic()
+            self._romper_espera_si_excede(ahora)
+
             pend = self.pendiente
 
             if pend is None:
                 return None
 
-            if time.monotonic() - pend["desde"] < pend["espera"]:
+            if ahora - pend["desde"] < pend["espera"]:
                 return None
 
             self.pendiente = None
@@ -778,7 +816,7 @@ class Centinela:
             pal, uid, tiempos = self._tokens(palabras, ahora)
 
             self.enunciados.append((palabras, ahora))
-            self.enunciados = self.enunciados[-8:]
+            self.enunciados = self.enunciados[-6:]
 
             est = self._resolver(self._parsear(pal, uid, tiempos))
 
@@ -787,26 +825,7 @@ class Centinela:
 
                 if evento is not None:
                     return evento
-
-            # --------------------------------------
-            # "MIREMOS EL 18": solo con comando vigente, sin libro,
-            # y solo si la frase es corta (evita párrafos largos con números).
-            # --------------------------------------
-
-            if (
-                self._comando_activo()
-                and len(palabras) <= 7
-                and not contiene_libro(" ".join(palabras))
-            ):
-                for i in range(min(3, len(palabras))):
-                    numero, _ = convertir_numero(palabras[i:])
-
-                    if numero is None:
-                        continue
-
-                    if self._versiculo_repetido(numero):
-                        return None
-
-                    return self._resultado_versiculo(numero)
+                if est.get("ver") is not None:
+                    self._limpiar_borrador()
 
             return None
