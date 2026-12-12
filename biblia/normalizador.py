@@ -1,4 +1,5 @@
 import unicodedata
+import re
 
 
 REEMPLAZOS = {
@@ -83,7 +84,8 @@ LIBROS_NUMERADOS = {
 
 def normalizar_palabras(texto, conservar=()):
 
-    palabras = quitar_tildes(texto).split()
+    texto = re.sub(r"(?<=\d)[:.](?=\d)", " ", texto)
+    palabras = re.sub(r"[,;!?¿¡]", " ", quitar_tildes(texto)).split()
     resultado = []
 
     for i, palabra in enumerate(palabras):

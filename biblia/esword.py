@@ -253,6 +253,9 @@ def _buscar(referencia, mostrar_obs=False):
             finally:
                 pyautogui.keyUp("ctrl")
 
+        if not _en_primer_plano(ventana):
+            return False
+
         pyautogui.write(
             str(referencia),
             interval=0

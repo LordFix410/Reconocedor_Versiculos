@@ -1,4 +1,4 @@
-﻿import threading
+import threading
 import time
 
 from biblia.detector import (
@@ -54,7 +54,7 @@ PALABRAS_CERCA = 10
 VENTANA_POSICION = 25.0
 VENTANA_LECTURA_ACTIVA = 8.0
 
-ESTABLE_INCOMPLETO = 0.65
+ESTABLE_INCOMPLETO = 0.45
 
 # Corte duro para que ninguna espera o borrador en construcción se quede pegado:
 # si pasa este tiempo o este número de cambios sin cerrar, se rompe/limpia.
@@ -80,7 +80,9 @@ NUMEROS_INCOMPLETOS = (
 
 NUMEROS_ESPERAN_Y = NUMEROS_INCOMPLETOS | {"diez"}
 
-TTL_BORRADOR = 8.0
+TTL_BORRADOR = 12.0
+ESPERA_CAPITULO = 0.65
+UN_SOLO_CAPITULO = {"Abdias", "Filemon", "2 Juan", "3 Juan", "Judas"}
 
 NEUTRAS = {
     "numero", "en", "su", "eh", "ehh", "em", "mm", "mmm", "hm", "ah",
@@ -131,6 +133,8 @@ def _clave_estado(est):
 
 
 def _espera_de(est):
+    if est["modo"] == "completo" and est["ver"] is None:
+        return ESPERA_CAPITULO
     if est["modo"] == "implicito":
         return ESPERA_SIN_LIBRO
     if est["modo"] == "ver_solo":
@@ -236,7 +240,7 @@ class Centinela:
     def _resultado_cita(self, libro, capitulo, versiculo, solo_numero):
         self._limpiar_borrador()
 
-        if solo_numero:
+        if solo_numero and libro is None:
             return {
                 "tipo": "VERSICULO",
                 "versiculo": versiculo,
@@ -257,8 +261,7 @@ class Centinela:
         self._limpiar_borrador()
 
         if (
-            self.necesita_cita_completa
-            and self.libro_actual is not None
+            self.libro_actual is not None
             and self.capitulo_actual is not None
         ):
             return self._resultado_cita(
@@ -276,7 +279,8 @@ class Centinela:
 
         if (
             numero == self.ultimo_versiculo
-            and ahora - self.tiempo_versiculo < VENTANA_VERSICULO
+            and self.posicion_actual is not None
+            and self.posicion_actual[2] == numero
             and not self.necesita_cita_completa
         ):
             self.tiempo_versiculo = ahora
@@ -460,9 +464,7 @@ class Centinela:
                         elif ver is None:
                             ver = num
                             asignado = True
-                        elif ver == cap:
-                            ver = num
-                            asignado = True
+                        
 
                     if asignado:
                         ult_fin = i + usadas
@@ -473,6 +475,9 @@ class Centinela:
                     continue
 
             i += 1
+
+        if libro in UN_SOLO_CAPITULO and cap is None and ver is not None:
+            cap = 1
 
         if libro is not None and cap is not None:
             modo = "completo"
@@ -497,6 +502,11 @@ class Centinela:
         }
 
     def _valida(self, est):
+        if any(n is not None and not 1 <= n <= limite for n, limite in ((est["cap"], 150), (est["ver"], 176))):
+            return False
+        from biblia.validacion import CAPITULOS
+        if est["libro"] in CAPITULOS and est["cap"] is not None and est["cap"] > CAPITULOS[est["libro"]]:
+            return False
         clave = est["clave"]
 
         if clave in CLAVES_ESTRICTAS:
@@ -530,7 +540,7 @@ class Centinela:
     # ==========================================
 
     def _decidir(self, est, es_parcial=False):
-        if est is None:
+        if est is None or not self._valida(est):
             return None
 
         ahora = time.monotonic()
@@ -545,6 +555,7 @@ class Centinela:
             and not est.get("con_ver")
             and not est.get("con_cap")
             and not est.get("corregido")
+            and not (est["modo"] == "completo" and est["ver"] is not None)
         ):
             if est["modo"] == "ver_solo":
                 return None
@@ -582,7 +593,7 @@ class Centinela:
                 return None
             repetido = False
         else:
-            repetido = mismo and edad <= VENTANA_POSICION
+            repetido = mismo
 
         # ---- solo libro + capítulo ----
         if ver is None:
@@ -602,7 +613,8 @@ class Centinela:
             }
 
         # ---- cita completa ("juan 3 16") -> se manda de una ----
-        if repetido and actual[2] == ver:
+        if repetido and (actual[2] or 1) == ver:
+            self._limpiar_borrador()
             return None
 
         solo = (
@@ -669,7 +681,7 @@ class Centinela:
                 corto = self._parsear(pal[:-k], uid[:-k], tiempos)
 
                 if _clave_estado(corto) != _clave_estado(largo):
-                    inmediato = corto
+                    inmediato = None
                     pendiente = largo
                     espera = ESTABLE_INCOMPLETO
 
@@ -813,5 +825,7 @@ class Centinela:
 
                 if evento is not None:
                     return evento
+                if est.get("ver") is not None:
+                    self._limpiar_borrador()
 
             return None

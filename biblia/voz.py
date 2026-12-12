@@ -30,7 +30,7 @@ class BibliaVoz:
         dispositivo=None,
         samplerate=16000
     ):
-        self.cola = queue.Queue(maxsize=300)
+        self.cola = queue.Queue(maxsize=16)
 
         self.modelo = Model(modelo)
 
