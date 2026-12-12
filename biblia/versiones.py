@@ -1,4 +1,4 @@
-import time
+﻿import time
 import re
 import unicodedata
 import pyautogui
@@ -78,6 +78,8 @@ VERSIONES = [
             "junemann",
             "la biblia version junemann",
             "junemann de la septuaginta",
+            "june",
+            "junio"
         ],
         "pos": (1109, 386),
     },
@@ -353,57 +355,98 @@ COMANDOS_ORDENADOS = sorted(
     reverse=True
 )
 
-
 # ============================================================
-# AJUSTES DE DETECCIÓN: MODO EXPLÍCITO
+# AJUSTES DE DETECCIÓN: EXPLÍCITO + NOMBRES CLAROS DE VERSIÓN
 # ============================================================
-#
-# REGLA DE SEGURIDAD:
-# Ninguna versión se selecciona por mencionar su nombre o alias
-# de forma aislada. Siempre debe aparecer "version" o "traduccion"
-# antes del nombre completo o acrónimo.
-#
-# Ejemplos:
-#   "version TLA"                  -> TLA
-#   "traduccion te ele a"          -> TLA
-#   "version de Jerusalen"         -> Jerusalén
-#   "vi la nueva Jerusalen"        -> NO cambia
-#   "se va deteriorando"           -> NO cambia
-#   "version Serafin de Ausejo"    -> Serafín de Ausejo
-#   "version Auseja"               -> Serafín de Ausejo
-#
-# "biblia", "lenguaje" y "aversion" NO se consideran palabra clave:
-# aparecen en frases normales y no identifican inequívocamente
-# una petición de cambio de versión.
 
 PALABRAS_CLAVE = {"version", "traduccion"}
 CLAVES_VERSION = PALABRAS_CLAVE
 
-# Se permiten conectores naturales: "versión de Reina Valera",
-# "traducción de Serafín de Ausejo".
 MAX_PALABRAS_ENTRE = 2
-RELLENO_CLAVE = {"de", "la", "del", "el"}
+RELLENO_CLAVE = {"de", "la", "del", "el", "en", "una", "un"}
 
-# Alias de una sola palabra que son demasiado ambiguos incluso en
-# reconocimiento de voz. Se excluyen aunque estén junto a "versión".
-# La abreviatura "SE" se conserva como comando exacto, pero solo se
-# acepta al FINAL de una frase final de Vosk (nunca en parciales ni
-# cuando continúa una oración como "versión se va...").
+# Palabras sueltas o muletillas demasiado propensas a falsos positivos
+# cuando se habla o lee sin pedir explícitamente ese alias.
+# Nota: "june" NO está aquí para que "versión june" active Junemann.
 ALIAS_INSEGUROS = {
     "te", "su", "aun", "au", "actual", "pelea", "de lear",
     "te elia", "te el dia", "fin de", "cero",
     "sesenta", "cita", "de cita", "visita", "pepita",
     "puede", "pediste", "vedette", "diste", "de ti", "de te",
-    "peseta", "june", "bad", "be a de", "cab", "castilla",
+    "peseta", "bad", "be a de", "cab", "castilla",
+    "sencillo", "internacional", "para todos", "latinoamericana",
+    "textual", "navarra", "al dia", "al día", "viviente",
 }
 
-# Solo se permiten aliases de una palabra para SE si la frase final
-# termina exactamente en "version se" / "traduccion se".
-ALIAS_CORTO_SOLO_FINAL = {"se"}
+# Siglas muy cortas que en español coinciden con palabras comunes:
+# se aceptan tras "version"/"traduccion" al cierre de la frase o bloque.
+ALIAS_SOLO_FINAL = {
+    "se",
+}
+
+# Comandos explícitos y claros que identifican directamente una versión
+# incluso si la frase se dice de forma natural sin repetir "versión".
+COMANDOS_EXPLICITOS_CLAROS = {
+    "reina valera 1960",
+    "reina valera",
+    "rv 1960",
+    "la biblia version junemann",
+    "junemann de la septuaginta",
+    "junemann",
+    "biblia en lenguaje sencillo",
+    "biblia el lenguaje sencillo",
+    "bls",
+    "traducción kadosh",
+    "kadosh israelita",
+    "biblia castillian",
+    "castillian 2003",
+    "dios habla hoy",
+    "dhh",
+    "biblia de jerusalen",
+    "biblia de jerusalén",
+    "arcas fernandez",
+    "nuevo testamento arcas fernandez",
+    "serafin de ausejo",
+    "tla",
+    "traduccion en lenguaje actual",
+    "biblia de navarra",
+    "biblia latinoamericana",
+    "biblia textual",
+    "el codigo real",
+    "codigo real",
+    "ecr",
+    "la biblia de las americas",
+    "biblia de las americas",
+    "lbla",
+    "el libro del pueblo de dios",
+    "pueblo de dios",
+    "lpd",
+    "la nueva traducción viviente",
+    "traducción viviente",
+    "ntv",
+    "nueva versión internacional",
+    "versión internacional",
+    "nvi",
+    "palabra de dios para todos",
+    "pdt",
+    "biblia peshita",
+    "peshita",
+    "biblia torres amat",
+    "torres amat",
+    "nacar colunga",
+    "la biblia nacar colunga",
+    "pablo beso",
+    "nuevo testamento pablo besson",
+    "biblia al día",
+    "biblia el día",
+}
 
 
 def _norm(lista):
     return {normalizar_texto(x) for x in lista}
+
+
+_EXPLICITOS_NORM = _norm(COMANDOS_EXPLICITOS_CLAROS)
 
 
 def _buscar_sublista(palabras, frase):
@@ -418,9 +461,7 @@ def _buscar_sublista(palabras, frase):
 def _buscar_tras_clave(palabras, indice_clave, final=False):
     """
     Busca un nombre o acrónimo DESPUÉS de "version"/"traduccion".
-    No se permite detectar una versión sin palabra clave explícita.
     """
-    clave = palabras[indice_clave]
     resto = palabras[indice_clave + 1:]
     if not resto:
         return None
@@ -428,23 +469,18 @@ def _buscar_tras_clave(palabras, indice_clave, final=False):
     candidatos = []
 
     for comando in COMANDOS_ORDENADOS:
+        if comando in ALIAS_INSEGUROS:
+            continue
+
         frase = COMANDOS_PALABRAS[comando]
         j = _buscar_sublista(resto, frase)
         if j is None or j > MAX_PALABRAS_ENTRE:
             continue
 
-        # Evita aceptar conectores arbitrarios entre clave y nombre.
         if j > 0 and any(p not in RELLENO_CLAVE for p in resto[:j]):
             continue
 
-        # Nunca aceptar alias clasificados como palabras normales o
-        # aproximaciones demasiado cortas/ambiguas.
-        if comando in ALIAS_INSEGUROS:
-            continue
-
-        # "SE" es ambiguo en español: solo se admite si Vosk cerró
-        # la frase exactamente después del acrónimo.
-        if comando in ALIAS_CORTO_SOLO_FINAL:
+        if comando in ALIAS_SOLO_FINAL:
             if not final or j + len(frase) != len(resto):
                 continue
 
@@ -458,11 +494,22 @@ def _buscar_tras_clave(palabras, indice_clave, final=False):
     return COMANDOS_NORMALIZADOS[mejor], mejor
 
 
-def _buscar_sin_clave(palabras):
+def _buscar_explicito_directo(palabras):
     """
-    Desactivado intencionalmente: ninguna mención aislada de un nombre,
-    sigla o palabra parecida puede cambiar la versión.
+    Detecta nombres explícitos claros de versión cuando el usuario
+    nombra directamente la versión sin anteponer "versión".
     """
+    for comando in COMANDOS_ORDENADOS:
+        if comando not in _EXPLICITOS_NORM:
+            continue
+        if comando in ALIAS_INSEGUROS:
+            continue
+
+        frase = COMANDOS_PALABRAS[comando]
+        pos = _buscar_sublista(palabras, frase)
+        if pos is not None:
+            return COMANDOS_NORMALIZADOS[comando], comando
+
     return None
 
 
@@ -482,8 +529,6 @@ def buscar_version(texto, final=False):
         if palabra in PALABRAS_CLAVE
     ]
 
-    # Probar desde la última palabra clave, para respetar la intención
-    # de cambio más reciente dentro de la frase.
     for indice in reversed(indices_clave):
         resultado = _buscar_tras_clave(
             palabras, indice, final=final
@@ -491,7 +536,11 @@ def buscar_version(texto, final=False):
         if resultado is not None:
             return resultado
 
-    if indices_clave:
+    directo = _buscar_explicito_directo(palabras)
+    if directo is not None:
+        return directo
+
+    if indices_clave and final:
         despues = " ".join(palabras[indices_clave[-1] + 1:])
         if despues and despues != _ultimo_log:
             _ultimo_log = despues
@@ -507,6 +556,8 @@ class ControladorVersiones:
 
     def __init__(self):
         self.click_en_bloque = None
+        self.ultima_version = None
+        self.tiempo_ultima_version = 0.0
 
     def procesar(self, texto, final=False):
 
@@ -519,6 +570,15 @@ class ControladorVersiones:
 
         version, comando_detectado = resultado
         clave = version["pos"]
+        ahora = time.monotonic()
+
+        if (
+            clave == self.ultima_version
+            and ahora - self.tiempo_ultima_version < 2.5
+        ):
+            if final:
+                self.click_en_bloque = None
+            return
 
         if clave == self.click_en_bloque:
             if final:
@@ -527,11 +587,10 @@ class ControladorVersiones:
 
         print(f"🎯 Versión: {comando_detectado}")
 
-        # Si fue en el final, el bloque ya terminó
         self.click_en_bloque = None if final else clave
+        self.ultima_version = clave
+        self.tiempo_ultima_version = ahora
 
-        # El clic se hace en el hilo de acciones (en orden con las
-        # búsquedas de e-Sword, sin bloquear la escucha).
         enviar(
             f"clic versión {comando_detectado}",
             self._hacer_click,
@@ -540,12 +599,9 @@ class ControladorVersiones:
 
     def _hacer_click(self, clave):
 
-        # Las coordenadas son de la ventana de e-Sword: buscarla
-        # (con reintentos) y ponerla al frente ANTES de hacer clic.
         if preparar_ventana() is None:
             print("⚠️ Sin e-Sword al frente: no se hace clic")
 
-            # Permitir reintentar el mismo clic en este bloque
             if self.click_en_bloque == clave:
                 self.click_en_bloque = None
             return

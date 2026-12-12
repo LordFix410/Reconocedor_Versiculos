@@ -1,4 +1,4 @@
-# Los 66 libros de la Biblia.
+﻿# Los 66 libros de la Biblia.
 # Clave = forma interna que intentaremos detectar.
 # Valor = texto que enviaremos a e-Sword.
 
@@ -8,6 +8,7 @@ LIBROS = {
     "exodo": "Exodo",
     "levitico": "Levitico",
     "numeros": "Numeros",
+    "numero": "Numeros",
     "deuteronomio": "Deuteronomio",
     "josue": "Josue",
     "jueces": "Jueces",
