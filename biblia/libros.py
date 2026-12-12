@@ -8,7 +8,6 @@ LIBROS = {
     "exodo": "Exodo",
     "levitico": "Levitico",
     "numeros": "Numeros",
-    "numero": "Numeros",
     "deuteronomio": "Deuteronomio",
     "josue": "Josue",
     "jueces": "Jueces",
