@@ -1,6 +1,6 @@
 from biblia.centinela import Centinela
 from biblia.esword import buscar
-from biblia.obs import mostrar_presentacion
+from biblia.obs import mostrar_presentacion, mostrar_biblia
 from biblia.acciones import enviar
 
 
@@ -81,6 +81,17 @@ class Controlador:
             print("🖥️ Presentación")
 
             enviar("presentación", mostrar_presentacion)
+            return
+
+        # -------------------------
+        # ENTRAR A LA ESCENA BIBLIA
+        # -------------------------
+
+        if tipo == "BIBLIA":
+
+            print("📺 Escena Biblia")
+
+            enviar("biblia", mostrar_biblia)
             return
 
         # -------------------------

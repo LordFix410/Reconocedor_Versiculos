@@ -1,4 +1,4 @@
-import json
+﻿import json
 import queue
 import sounddevice as sd
 import os
@@ -19,7 +19,7 @@ CODIGO_REINICIO = 3
 
 # Imprimir cada parcial en la consola de Windows es lento.
 # Ponlo en True solo cuando estés depurando lo que oye Vosk.
-MOSTRAR_PARCIALES = False
+MOSTRAR_PARCIALES = True
 
 
 class BibliaVoz:
