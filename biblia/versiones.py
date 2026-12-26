@@ -1,4 +1,4 @@
-﻿import time
+import time
 import re
 import unicodedata
 import pyautogui
@@ -29,290 +29,34 @@ def normalizar_texto(texto):
 # ============================================================
 
 VERSIONES = [
+    # Primera tanda: conservar nombres cortos y variantes fonéticas de Vosk.
+    {"comandos": ["nacar colunga", "nacar", "colunga", "columba"], "pos": (913, 389)},
+    {"comandos": ["pablo beso", "pablo eso", "paulo eso", "paulo besson", "pablo son", "pablo besson", "besson"], "pos": (973, 385)},
+    {"comandos": ["bad", "be a de", "al dia", "al", "aldea", "del dia", "el dia"], "pos": (1031, 391)},
+    {"comandos": ["junemann", "june", "junio"], "pos": (1109, 386)},
+    {"comandos": ["bls", "be ele ese", "lenguaje sencillo", "sencillo"], "pos": (1192, 389)},
+    {"comandos": ["reina valera", "rv 1960", "rv", "sesenta"], "pos": (1247, 386)},
+    {"comandos": ["kadosh", "que a dos yo", "que a dosh", "ka dosh", "ka dos", "cada dos", "que dos", "dos", "aca dos", "a cada dos", "caduco"], "pos": (1345, 387)},
+    {"comandos": ["castillian", "castilian", "castillian 2003", "castellana", "castilla", "cab"], "pos": (1415, 383)},
+    {"comandos": ["dhh", "dios habla hoy", "de hache hache", "de ache ache"], "pos": (1472, 386)},
+    {"comandos": ["jerusalen", "jerusalem", "jota e erre"], "pos": (1521, 393)},
+    {"comandos": ["arcas", "arcas fernandez", "fernandez"], "pos": (1589, 387)},
+    {"comandos": ["serafin", "serafina", "ausejo", "auseja", "hauser"], "pos": (1650, 387)},
+    {"comandos": ["tla", "te ele a", "t ele a", "lenguaje actual", "la actual", "actual"], "pos": (1703, 390)},
 
-    # --------------------------------------------------------
-    # PRIMERA TANDA
-    # --------------------------------------------------------
-
-    {
-        "comandos": [
-            "nacar colunga",
-            "nácar",
-            "colunga",
-            "la biblia nacar colunga",
-            "nacar",
-            "columba"
-        ],
-        "pos": (913, 389),
-    },
-
-    {
-        "comandos": [
-            "pablo beso",
-            "pablo eso",
-            "pablo son",
-            "pablo fue son",
-            "pablo vez son",
-            "nuevo testamento pablo besson",
-            "ra opcion pablo vi son",
-            "besson"
-        ],
-        "pos": (973, 385),
-    },
-
-    {
-        "comandos": [
-            "biblia al día",
-            "biblia el día",
-            "producción biblia el día",
-            "bad",
-            "be a de",
-            "al dia", 
-            "al día"
-        ],
-        "pos": (1031, 391),
-    },
-
-    {
-        "comandos": [
-            "junemann",
-            "la biblia version junemann",
-            "junemann de la septuaginta",
-            "june",
-            "junio"
-        ],
-        "pos": (1109, 386),
-    },
-
-    {
-        "comandos": [
-            "biblia en lenguaje sencillo",
-            "biblia el lenguaje sencillo",
-            "bls",
-            "be ele ese",
-            "lenguaje sencillo",
-            "sencillo"
-        ],
-        "pos": (1192, 389),
-    },
-
-    {
-        "comandos": [
-            "reina valera 1960",
-            "reina valera",
-            "rv 1960",
-            "reina valera mil nueve sesenta",
-            "reina valera mil novecientos sesenta"
-        ],
-        "pos": (1247, 386),
-    },
-
-    {
-        "comandos": [
-            "traducción kadosh",
-            "kadosh israelita",
-            "kadosh",
-            "kadosh israelita mesianica"
-        ],
-        "pos": (1345, 387),
-    },
-
-    {
-        "comandos": [
-            "biblia castillian",
-            "castillian",
-            "cab",
-            "castilla",
-            "castillian 2003",
-            "castilian"
-        ],
-        "pos": (1415, 383),
-    },
-
-    {
-        "comandos": [
-            "dios habla hoy",
-            "dhh",
-            "de hache hache",
-            "de ache ache"
-        ],
-        "pos": (1472, 386),
-    },
-
-    {
-        "comandos": [
-            "jerusalen",
-            "biblia de jerusalen",
-            "biblia de jerusalén",
-            "jerusalén"
-        ],
-        "pos": (1521, 393),
-    },
-
-    {
-        "comandos": [
-            "arcas fernandez",
-            "nuevo testamento arcas fernandez",
-            "arcas",
-            "fernandez"
-        ],
-        "pos": (1589, 387),
-    },
-
-    {
-        "comandos": [
-            "serafin de ausejo",
-            "serafin",
-            "serafina",
-            "ausejo",
-            "auseja",
-            "se"
-        ],
-        "pos": (1650, 387),
-    },
-
-    {
-        "comandos": [
-            "tla",
-            "te ele a",
-            "t ele a",
-            "traduccion en lenguaje actual",
-            "lenguaje actual"
-        ],
-        "pos": (1703, 390),
-    },
-
-
-    # --------------------------------------------------------
-    # SEGUNDA TANDA
-    # --------------------------------------------------------
-
-    {
-        "comandos": [
-            "biblia de navarra",
-            "eunsa",
-            "navarra",
-            "e u n s a",
-            "eunsa navarra"
-        ],
-        "pos": (1106, 409),
-    },
-
-    {
-        "comandos": [
-            "biblia latinoamericana",
-            "latinoamericana",
-            "la latinoamericana"
-        ],
-        "pos": (1203, 411),
-    },
-
-    {
-        "comandos": [
-            "biblia textual",
-            "textual"
-        ],
-        "pos": (1282, 411),
-    },
-
-    {
-        "comandos": [
-            "el codigo real",
-            "codigo real",
-            "ecr",
-            "e ce erre",
-            "codigo regal",
-            "código regal"
-        ],
-        "pos": (1333, 411),
-    },
-
-    {
-        "comandos": [
-            "la biblia de las americas",
-            "biblia de las americas",
-            "lbla",
-            "ele be ele a",
-            "de las americas"
-        ],
-        "pos": (1394, 414),
-    },
-
-    {
-        "comandos": [
-            "el libro del pueblo de dios",
-            "pueblo de dios",
-            "lpd",
-            "ele pe de",
-            "pediste",
-            "puede",
-        ],
-        "pos": (1459, 407),
-    },
-
-    {
-        "comandos": [
-            "la nueva traducción viviente",
-            "traducción viviente",
-            "ntv",
-            "ene te uve",
-            "ene te ve",
-            "viviente"
-        ],
-        "pos": (1527, 412),
-    },
-
-    {
-        "comandos": [
-            "nueva versión internacional",
-            "versión internacional",
-            "nvi",
-            "internacional",
-            "ene uve i",
-            "ene ve i",
-            "en eba"
-        ],
-        "pos": (1596, 411),
-    },
-
-    {
-        "comandos": [
-            "palabra de dios para todos",
-            "pdt",
-            "pdf",
-            "pe de te",
-            "para todos",
-            "de ti",
-            "de te",
-            "diste",
-            "vedette"
-        ],
-        "pos": (1693, 414),
-    },
-
-    {
-        "comandos": [
-            "visita",
-            "de cita",
-            "biblia peshita",
-            "peshita",
-            "pepita",
-            "cita",
-            "peseta"
-        ],
-        "pos": (1761, 406),
-    },
-
-    {
-        "comandos": [
-            "biblia torres amat",
-            "torres amat",
-            "torres amad",
-            "orres amato",
-            "torres"
-        ],
-        "pos": (1865, 410),
-    },
+    # Segunda tanda: siglas y nombres breves que Vosk suele entregar.
+    # "pdf" y "pe de efe" se asignan a PDT porque así la pide el pastor.
+    {"comandos": ["eunsa", "e u n s a", "navarra"], "pos": (1106, 409)},
+    {"comandos": ["latinoamericana", "latinoamerica", "latina"], "pos": (1203, 411)},
+    {"comandos": ["textual"], "pos": (1282, 411)},
+    {"comandos": ["ecr", "e ce erre", "codigo real", "codigo regal"], "pos": (1333, 411)},
+    {"comandos": ["lbla", "ele be ele a", "las americas"], "pos": (1394, 414)},
+    {"comandos": ["lpd", "ele pe de", "pediste", "puede", "pueblo de dios"], "pos": (1459, 407)},
+    {"comandos": ["ntv", "ene te uve", "ene te ve", "viviente"], "pos": (1527, 412)},
+    {"comandos": ["nvi", "ene uve i", "ene ve i", "internacional", "ebay"], "pos": (1596, 411)},
+    {"comandos": ["pdt", "pdf", "pe de efe", "pe de te", "palabra de dios para todos", "para todos", "valores para todos", "de ti", "de te", "diste", "vedette"], "pos": (1693, 414)},
+    {"comandos": ["peshita", "peseta", "pepita", "visita", "cita", "de cita", "pequenita"], "pos": (1761, 406)},
+    {"comandos": ["torres amat", "torres amad", "orres amato", "torres"], "pos": (1865, 410)},
 ]
 
 
@@ -356,90 +100,38 @@ COMANDOS_ORDENADOS = sorted(
 )
 
 # ============================================================
-# AJUSTES DE DETECCIÓN: EXPLÍCITO + NOMBRES CLAROS DE VERSIÓN
+# AJUSTES DE DETECCIÓN
 # ============================================================
 
-PALABRAS_CLAVE = {"version", "traduccion"}
+# Vosk puede transcribir "versión" como "aversión". Se acepta como
+# palabra clave únicamente si después aparece un alias de versión.
+# "atracción" es un error recurrente de Vosk para "traducción".
+# "bible" aparece ocasionalmente como transcripción de "Biblia".
+# Solo producen cambio si después se reconoce un alias de versión.
+PALABRAS_CLAVE = {"version", "traduccion", "aversion", "atraccion", "biblia", "bible"}
 CLAVES_VERSION = PALABRAS_CLAVE
-
 MAX_PALABRAS_ENTRE = 2
 RELLENO_CLAVE = {"de", "la", "del", "el", "en", "una", "un"}
 
-# Palabras sueltas o muletillas demasiado propensas a falsos positivos
-# cuando se habla o lee sin pedir explícitamente ese alias.
-# Nota: "june" NO está aquí para que "versión june" active Junemann.
+# Estos alias no se aceptan cuando aparecen solos en una conversación.
+# Sí se pueden usar después de una palabra clave explícita ("versión ...").
+# Así funcionan, por ejemplo, "versión sesenta", "versión peseta" y
+# "versión de cita", sin cambiar la Biblia al mencionar esas palabras normalmente.
 ALIAS_INSEGUROS = {
-    "te", "su", "aun", "au", "actual", "pelea", "de lear",
-    "te elia", "te el dia", "fin de", "cero",
-    "sesenta", "cita", "de cita", "visita", "pepita",
-    "puede", "pediste", "vedette", "diste", "de ti", "de te",
-    "peseta", "bad", "be a de", "cab", "castilla",
-    "sencillo", "internacional", "para todos", "latinoamericana",
-    "textual", "navarra", "al dia", "al día", "viviente",
+    "te", "su", "aun", "au", "cero", "se",
 }
 
-# Siglas muy cortas que en español coinciden con palabras comunes:
-# se aceptan tras "version"/"traduccion" al cierre de la frase o bloque.
-ALIAS_SOLO_FINAL = {
-    "se",
-}
+# No se incluye "se": es demasiado ambiguo y no aporta una identificación fiable.
+ALIAS_SOLO_FINAL = set()
 
-# Comandos explícitos y claros que identifican directamente una versión
-# incluso si la frase se dice de forma natural sin repetir "versión".
+# Solo estas formas breves pueden activar un cambio sin decir antes
+# "versión" o "traducción". Se eliminan aquí los nombres completos para
+# evitar cambios accidentales durante la lectura o el sermón.
 COMANDOS_EXPLICITOS_CLAROS = {
-    "reina valera 1960",
-    "reina valera",
-    "rv 1960",
-    "la biblia version junemann",
-    "junemann de la septuaginta",
-    "junemann",
-    "biblia en lenguaje sencillo",
-    "biblia el lenguaje sencillo",
-    "bls",
-    "traducción kadosh",
-    "kadosh israelita",
-    "biblia castillian",
-    "castillian 2003",
-    "dios habla hoy",
-    "dhh",
-    "biblia de jerusalen",
-    "biblia de jerusalén",
-    "arcas fernandez",
-    "nuevo testamento arcas fernandez",
-    "serafin de ausejo",
-    "tla",
-    "traduccion en lenguaje actual",
-    "biblia de navarra",
-    "biblia latinoamericana",
-    "biblia textual",
-    "el codigo real",
-    "codigo real",
-    "ecr",
-    "la biblia de las americas",
-    "biblia de las americas",
-    "lbla",
-    "el libro del pueblo de dios",
-    "pueblo de dios",
-    "lpd",
-    "la nueva traducción viviente",
-    "traducción viviente",
-    "ntv",
-    "nueva versión internacional",
-    "versión internacional",
-    "nvi",
-    "palabra de dios para todos",
-    "pdt",
-    "biblia peshita",
-    "peshita",
-    "biblia torres amat",
-    "torres amat",
-    "nacar colunga",
-    "la biblia nacar colunga",
-    "pablo beso",
-    "nuevo testamento pablo besson",
-    "biblia al día",
-    "biblia el día",
+    "reina valera", "nacar colunga", "kadosh", "dhh", "bls", "tla",
+    "nvi", "ntv", "pdt", "pdf", "pe de efe", "peshita", "lbla", "lpd", "ecr", "ebay",
 }
+
 
 
 def _norm(lista):
@@ -447,6 +139,34 @@ def _norm(lista):
 
 
 _EXPLICITOS_NORM = _norm(COMANDOS_EXPLICITOS_CLAROS)
+
+# Nombres que pueden venir precedidos por el artículo "la" sin que
+# se confundan fácilmente con una expresión normal del sermón.
+# Se mantiene una lista blanca: no se acepta cualquier alias fonético
+# después de "la" (por ejemplo, "la pepita" no debe activar Peshita).
+ALIAS_CON_LA = {
+    "dios habla hoy": "dios habla hoy",
+    "peshita": "peshita",
+    "codigo real": "codigo real",
+    "nacar colunga": "nacar colunga",
+    "reina valera": "reina valera",
+    "kadosh": "kadosh",
+    "cada dos": "cada dos",
+    "aca dos": "aca dos",
+    "castillian": "castillian",
+    "lenguaje sencillo": "lenguaje sencillo",
+    "arcas fernandez": "arcas fernandez",
+    "serafin ausejo": "serafin",
+    "torres amat": "torres amat",
+    "junemann": "junemann",
+    "navarra": "navarra",
+    "latinoamericana": "latinoamericana",
+    "textual": "textual",
+    "las americas": "las americas",
+    "pueblo de dios": "pueblo de dios",
+    "nueva version internacional": "nvi",
+    "nueva traduccion viviente": "ntv",
+}
 
 
 def _buscar_sublista(palabras, frase):
@@ -466,12 +186,25 @@ def _buscar_tras_clave(palabras, indice_clave, final=False):
     if not resto:
         return None
 
+    # BAD (Biblia al Día): Vosk a veces corta la frase y entrega
+    # solamente "al" después de "versión" o "traducción".
+    # En ese contexto, "al" identifica BAD sin exigir "día".
+    if resto[0] == "al":
+        bad = COMANDOS_NORMALIZADOS.get("al dia")
+        if bad is not None:
+            return bad, "al"
+
+    # Serafín de Ausejo: Vosk puede transcribir "versión A"
+    # como "versión a usted". En ese contexto, la inicial "a"
+    # se interpreta como Ausejo. No se acepta "a" sin palabra clave.
+    if resto[0] == "a":
+        ausejo = COMANDOS_NORMALIZADOS.get("ausejo")
+        if ausejo is not None:
+            return ausejo, "ausejo"
+
     candidatos = []
 
     for comando in COMANDOS_ORDENADOS:
-        if comando in ALIAS_INSEGUROS:
-            continue
-
         frase = COMANDOS_PALABRAS[comando]
         j = _buscar_sublista(resto, frase)
         if j is None or j > MAX_PALABRAS_ENTRE:
@@ -492,6 +225,25 @@ def _buscar_tras_clave(palabras, indice_clave, final=False):
 
     _, _, _, mejor = min(candidatos)
     return COMANDOS_NORMALIZADOS[mejor], mejor
+
+
+def _buscar_con_articulo_la(palabras):
+    """Detecta "la + nombre de versión" usando solo alias seguros."""
+    for indice, palabra in enumerate(palabras[:-1]):
+        if palabra != "la":
+            continue
+        resto = palabras[indice + 1:]
+        candidatos = []
+        for alias, comando_destino in ALIAS_CON_LA.items():
+            frase = normalizar_texto(alias).split()
+            if resto[:len(frase)] == frase:
+                candidatos.append((len(frase), alias, comando_destino))
+        if candidatos:
+            _, alias, comando_destino = max(candidatos, key=lambda x: x[0])
+            version = COMANDOS_NORMALIZADOS.get(comando_destino)
+            if version is not None:
+                return version, alias
+    return None
 
 
 def _buscar_explicito_directo(palabras):
@@ -535,6 +287,10 @@ def buscar_version(texto, final=False):
         )
         if resultado is not None:
             return resultado
+
+    con_articulo = _buscar_con_articulo_la(palabras)
+    if con_articulo is not None:
+        return con_articulo
 
     directo = _buscar_explicito_directo(palabras)
     if directo is not None:

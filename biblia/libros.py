@@ -1,4 +1,4 @@
-﻿# Los 66 libros de la Biblia.
+# Los 66 libros de la Biblia.
 # Clave = forma interna que intentaremos detectar.
 # Valor = texto que enviaremos a e-Sword.
 
@@ -12,6 +12,7 @@ LIBROS = {
     "josue": "Josue",
     "jueces": "Jueces",
     "rut": "Rut",
+    "ruth": "Rut",  # Variante habitual de Vosk para "Rut".
     "1 samuel": "1 Samuel",
     "2 samuel": "2 Samuel",
     "1 reyes": "1 Reyes",

@@ -21,6 +21,7 @@ PALABRAS_VERSICULO = {
 COMANDOS_BIBLIA = {
     "vamonos",
     "vayamonos",
+    "vamos",
     "miremos",
     "veamos",
     "busquemos",
@@ -32,18 +33,31 @@ COMANDOS_BIBLIA = {
     "sigamos",
 }
 
-COMANDOS_PRESENTACION = {
-    "miramos aqui",
-    "vemos aqui",
-    "diapositiva",
-    "diapositivas",
-    "presentacion",
-    "regresemos",
-    "volvamos",
+# Cambio a presentación: nunca se activa por "regresemos" o "volvamos"
+# aislados. Se requiere una acción junto con un destino explícito.
+VERBOS_PRESENTACION = {
+    "regresemos", "regrese", "regresamos", "regresabamos",
+    "volvamos", "regresar", "miremos", "veamos",
+    "miramos", "vemos", "pasemos",
 }
 
-COMANDOS_PRESENTACION_SOLOS = {
-    "positiva",
+DESTINOS_PRESENTACION = {
+    "diapositiva", "diapositivas", "presentacion",
+    "pantalla", "proyeccion",
+    "positiva",  # posible transcripción de Vosk para "diapositiva"
+    "aca",  # destino hablado como "regresemos acá"
+}
+
+# Estas dos expresiones históricas se conservan como comandos completos.
+FRASES_PRESENTACION_DIRECTAS = {
+    ("miramos", "aqui"),
+    ("vemos", "aqui"),
+}
+
+DESTINOS_BIBLIA = {
+    "biblia", "bible", "texto", "pasaje", "cita",
+    "capitulo", "versiculo", "versiculos", "verso", "versos",
+    "escritura",
 }
 
 MAX_PALABRAS_PRESENTACION = 6
@@ -71,7 +85,7 @@ CLAVES_ESTRICTAS = {
 
 CLAVES_NOMBRES = {
     "marcos", "lucas", "mateo", "daniel", "santiago", "tito",
-    "rut", "judas", "ester", "job", "joel", "jonas",
+    "rut", "ruth", "judas", "ester", "job", "joel", "jonas",
 }
 
 NUMEROS_INCOMPLETOS = (
@@ -91,13 +105,13 @@ NEUTRAS = {
 }
 
 CORRECCION = {"no", "perdon", "perdone", "disculpe", "mejor", "digo"}
-CONSERVAR = {"no"}
+CONSERVAR = {"no", "vamos"}
 
 MAX_DESCONOCIDAS_NUMERO = 2
 MAX_DESCONOCIDAS_MARCADOR = 4
 
 ESPERA_SIN_LIBRO = 0.8
-ESPERA_SOLO_VERSICULO = 0.45
+ESPERA_SOLO_VERSICULO = 0.20
 
 VENTANA_LIBRO_ACTUAL = 600.0
 
@@ -164,6 +178,8 @@ class Centinela:
         self.enunciados = []
         self.pendiente = None
         self.presentacion_en_frase = False
+        # Evita repetir el atajo de OBS mientras Vosk amplía el mismo parcial.
+        self.biblia_en_frase = False
         self.necesita_cita_completa = False
 
         self.posicion_actual = None
@@ -178,6 +194,7 @@ class Centinela:
         with self._lock:
             self.pendiente = None
             self.presentacion_en_frase = False
+            self.biblia_en_frase = False
 
     def marcar_fallo(self):
         with self._lock:
@@ -197,13 +214,64 @@ class Centinela:
     def _consumir_comando(self):
         activo = self._comando_activo()
         self.comando_hasta = 0.0
-        return activo
+        # Si la escena ya cambió al detectar el parcial, no volver a
+        # enviar Ctrl+Shift+F11 al ejecutar la cita.
+        return activo and not self.biblia_en_frase
 
     def _hay_comando_cerca(self, palabras):
-        return any(
-            p in COMANDOS_BIBLIA
-            for p in palabras[-PALABRAS_CERCA:]
-        )
+        """
+        Para entrar a Biblia se exige un verbo + destino/contexto bíblico.
+        Un verbo aislado ("miremos", "busquemos", "vamos") no cambia OBS.
+
+        Se acepta:
+          - "miremos en la Biblia"
+          - "busquemos el pasaje"
+          - "vámonos a Isaías 2"
+          - "vamos a Juan 3:16"
+
+        Se rechaza:
+          - "miremos el cielo"
+          - "busquemos la paz"
+          - "vamos a cantar"
+        """
+        cola = palabras[-PALABRAS_CERCA:]
+
+        indices = [
+            i for i, palabra in enumerate(cola)
+            if palabra in COMANDOS_BIBLIA
+        ]
+        if not indices:
+            return False
+
+        for i in indices:
+            despues = cola[i + 1:]
+
+            if any(p in DESTINOS_BIBLIA for p in despues):
+                return True
+
+            for j in range(i + 1, len(cola)):
+                encontrado = _libro_en(cola, j)
+                if encontrado is None:
+                    continue
+
+                _, inicio, largo, clave = encontrado
+                fin = inicio + largo
+
+                # Libros que también son nombres/palabras comunes exigen
+                # un número o marcador de capítulo/versículo después.
+                if clave in CLAVES_ESTRICTAS or clave in CLAVES_NOMBRES:
+                    resto = cola[fin:]
+                    tiene_numero = convertir_numero(resto)[0] is not None
+                    tiene_marcador = any(
+                        p in PALABRAS_CAPITULO or p in MARCADORES_VERSICULO
+                        for p in resto
+                    )
+                    if not (tiene_numero or tiene_marcador):
+                        continue
+
+                return True
+
+        return False
 
     def _en_lectura_activa(self):
         return time.monotonic() < self.lectura_hasta
@@ -634,11 +702,27 @@ class Centinela:
     # ==========================================
 
     def _presentacion_en_cola(self, palabras):
+        """
+        Evita cambios de escena por palabras sueltas.
+
+        Ejemplo:
+          "regresemos al Dios verdadero" -> NO cambia.
+          "regresemos a la diapositiva" -> cambia.
+          "volvamos a la presentación" -> cambia.
+        """
         cola = palabras[-MAX_PALABRAS_PRESENTACION:]
-        return any(
-            _contiene_frase(cola, c.split())
-            for c in COMANDOS_PRESENTACION
-        )
+
+        # Frases explícitas que ya se utilizaban como órdenes.
+        if any(
+            _contiene_frase(cola, list(frase))
+            for frase in FRASES_PRESENTACION_DIRECTAS
+        ):
+            return True
+
+        tiene_verbo = any(p in VERBOS_PRESENTACION for p in cola)
+        tiene_destino = any(p in DESTINOS_PRESENTACION for p in cola)
+
+        return tiene_verbo and tiene_destino
 
     # ==========================================
     # PARCIALES VOSK
@@ -665,6 +749,14 @@ class Centinela:
 
             if self._hay_comando_cerca(palabras):
                 self._armar_comando()
+
+                # Cambiar a la escena Biblia apenas se reconoce el comando,
+                # sin esperar a que Vosk termine de reconocer libro/capítulo.
+                # La bandera evita repetir el atajo en cada parcial posterior.
+                if not self.biblia_en_frase:
+                    self.biblia_en_frase = True
+                    self.pendiente = None
+                    return {"tipo": "BIBLIA"}
 
             pal, uid, tiempos = self._tokens(palabras, ahora)
 
@@ -774,6 +866,7 @@ class Centinela:
             palabras = normalizar_palabras(texto, conservar=CONSERVAR)
 
             if not palabras:
+                self.biblia_en_frase = False
                 return None
 
             # --------------------------------------
@@ -783,21 +876,13 @@ class Centinela:
             es_presentacion = False
 
             if len(palabras) <= MAX_PALABRAS_PRESENTACION:
-                es_presentacion = any(
-                    _contiene_frase(palabras, c.split())
-                    for c in COMANDOS_PRESENTACION
-                )
-
-            if not es_presentacion:
-                es_presentacion = (
-                    len(palabras) == 1
-                    and palabras[0] in COMANDOS_PRESENTACION_SOLOS
-                )
+                es_presentacion = self._presentacion_en_cola(palabras)
 
             if es_presentacion and not presentacion_ya:
                 self.comando_hasta = 0.0
                 self.lectura_hasta = 0.0
                 self._limpiar_borrador()
+                self.biblia_en_frase = False
 
                 return {"tipo": "PRESENTACION"}
 
